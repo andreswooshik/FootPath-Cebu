@@ -216,6 +216,11 @@ void main() {
     expect(find.textContaining('Reset PIN'), findsNothing);
 
     await tester.enterText(find.byType(TextField), '1234');
+    expect(
+      find.text('Enter the privacy PIN for the player you selected.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Unlock ${_first.name}'), findsOneWidget);
     await tester.tap(find.text('switch'));
     await tester.pumpAndSettle();
 
