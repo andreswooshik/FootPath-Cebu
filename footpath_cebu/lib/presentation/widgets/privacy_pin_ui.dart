@@ -255,7 +255,10 @@ class _PrivacyPinFieldState extends State<PrivacyPinField> {
             ),
             TextButton(
               onPressed: widget.enabled
-                  ? () => setState(() => _obscurePin = !_obscurePin)
+                  ? () {
+                      setState(() => _obscurePin = !_obscurePin);
+                      focus.requestFocus();
+                    }
                   : null,
               child: Text(_obscurePin ? 'Show PIN' : 'Hide PIN'),
             ),
