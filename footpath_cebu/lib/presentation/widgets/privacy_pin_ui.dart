@@ -145,50 +145,171 @@ class PrivacyPinField extends StatefulWidget {
 }
 
 class _PrivacyPinFieldState extends State<PrivacyPinField> {
+  final _fallbackFocus = FocusNode();
   bool _obscurePin = true;
 
   @override
+  void dispose() {
+    _fallbackFocus.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return TextField(
-      controller: widget.controller,
-      focusNode: widget.focusNode,
-      enabled: widget.enabled,
-      autofocus: widget.autofocus,
-      obscureText: _obscurePin,
-      obscuringCharacter: '●',
-      keyboardType: TextInputType.number,
-      textInputAction: widget.textInputAction,
-      maxLength: 6,
-      enableSuggestions: false,
-      autocorrect: false,
-      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-      decoration: InputDecoration(
-        labelText: widget.label,
-        hintText: '4–6 digits',
-        errorText: widget.errorText,
-        counterText: '',
-        filled: true,
-        prefixIcon: const Icon(Icons.dialpad_outlined),
-        suffixIcon: IconButton(
-          tooltip: _obscurePin ? 'Show PIN' : 'Hide PIN',
-          onPressed: widget.enabled
-              ? () => setState(() => _obscurePin = !_obscurePin)
-              : null,
-          icon: Icon(
-            _obscurePin
-                ? Icons.visibility_outlined
-                : Icons.visibility_off_outlined,
+    final colors = Theme.of(context).colorScheme;
+    final focus = widget.focusNode ?? _fallbackFocus;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Text(widget.label, style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 8),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 320),
+          child: SizedBox(
+            height: 60,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                ExcludeSemantics(
+                  child: ListenableBuilder(
+                    listenable: Listenable.merge([widget.controller, focus]),
+                    builder: (context, _) {
+                      final value = widget.controller.value;
+                      final length = value.text.length;
+                      final slotCount = length.clamp(4, 6);
+                      final active = value.selection.extentOffset.clamp(
+                        0,
+                        slotCount - 1,
+                      );
+                      return Row(
+                        children: [
+                          for (var index = 0; index < slotCount; index++)
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                ),
+                                child: _PinSlot(
+                                  value: index >= length
+                                      ? ''
+                                      : _obscurePin
+                                      ? '•'
+                                      : value.text[index],
+                                  active:
+                                      widget.enabled &&
+                                      focus.hasFocus &&
+                                      index == active,
+                                  enabled: widget.enabled,
+                                  hasError: widget.errorText != null,
+                                ),
+                              ),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+                // One native field keeps keyboard, paste and accessibility
+                // behavior consistent for every supported PIN length.
+                Semantics(
+                  label: widget.label,
+                  hint: '4 to 6 digits',
+                  child: TextSelectionTheme(
+                    data: const TextSelectionThemeData(
+                      selectionColor: Colors.transparent,
+                    ),
+                    child: TextField(
+                      controller: widget.controller,
+                      focusNode: focus,
+                      enabled: widget.enabled,
+                      autofocus: widget.autofocus,
+                      obscureText: _obscurePin,
+                      showCursor: false,
+                      keyboardType: TextInputType.number,
+                      textInputAction: widget.textInputAction,
+                      maxLength: 6,
+                      maxLengthEnforcement: MaxLengthEnforcement.enforced,
+                      enableSuggestions: false,
+                      autocorrect: false,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      style: const TextStyle(color: Colors.transparent),
+                      decoration: null,
+                      onChanged: widget.onChanged,
+                      onSubmitted: widget.onSubmitted,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: Theme.of(context).colorScheme.outline),
+        Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          children: [
+            Text(
+              '4–6 digits',
+              style: TextStyle(color: colors.onSurfaceVariant),
+            ),
+            TextButton(
+              onPressed: widget.enabled
+                  ? () => setState(() => _obscurePin = !_obscurePin)
+                  : null,
+              child: Text(_obscurePin ? 'Show PIN' : 'Hide PIN'),
+            ),
+          ],
+        ),
+        if (widget.errorText case final error?)
+          Semantics(
+            liveRegion: true,
+            child: Text(error, style: TextStyle(color: colors.error)),
+          ),
+      ],
+    );
+  }
+}
+
+class _PinSlot extends StatelessWidget {
+  const _PinSlot({
+    required this.value,
+    required this.active,
+    required this.enabled,
+    required this.hasError,
+  });
+
+  final String value;
+  final bool active;
+  final bool enabled;
+  final bool hasError;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: enabled
+            ? colors.surfaceContainerHighest
+            : colors.surfaceContainer,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: hasError
+              ? colors.error
+              : active
+              ? colors.primary
+              : colors.outlineVariant,
+          width: active ? 2 : 1,
         ),
       ),
-      onChanged: widget.onChanged,
-      onSubmitted: widget.onSubmitted,
+      child: Center(
+        child: Text(
+          value,
+          style: Theme.of(
+            context,
+          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+        ),
+      ),
     );
   }
 }
