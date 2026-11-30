@@ -453,57 +453,116 @@ class _PinPromptState extends State<_PinPrompt> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return PrivacyPinPanel(
-      maxWidth: 520,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          PrivacyPinHeader(
-            title: '${widget.player.name}’s private profile',
-            description: widget.locked
-                ? 'Too many attempts temporarily locked this PIN. Try again in $_remainingLabel.'
-                : 'Enter the household privacy PIN to securely continue.',
-            icon: widget.locked
-                ? Icons.lock_clock_outlined
-                : Icons.lock_outline,
-            badgeLabel: widget.locked ? 'TEMPORARILY LOCKED' : 'PIN REQUIRED',
+    final baseTheme = Theme.of(context);
+    final colors = ColorScheme.fromSeed(
+      seedColor: const Color(0xFF35C49D),
+      brightness: Brightness.dark,
+    );
+    return Theme(
+      data: baseTheme.copyWith(
+        colorScheme: colors,
+        textTheme: baseTheme.textTheme.apply(
+          bodyColor: colors.onSurface,
+          displayColor: colors.onSurface,
+        ),
+      ),
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF17362F), Color(0xFF0B1817)],
           ),
-          const SizedBox(height: 24),
-          PrivacyPinField(
-            controller: widget.controller,
-            focusNode: widget.focusNode,
-            label: 'Privacy PIN',
-            enabled: !widget.busy && !widget.locked,
-            autofocus: !widget.locked,
-            textInputAction: TextInputAction.done,
-            onChanged: (_) => widget.onClearError(),
-            onSubmitted: (_) {
-              if (!widget.busy && !widget.locked) widget.onVerify();
-            },
-          ),
-          if (widget.error != null) ...[
-            const SizedBox(height: 14),
-            PrivacyPinErrorBanner(message: widget.error!),
-          ],
-          const SizedBox(height: 20),
-          PrivacyPinPrimaryButton(
-            label: 'Unlock profile',
-            onPressed: widget.locked ? null : widget.onVerify,
-            busy: widget.busy,
-            icon: Icons.lock_open_rounded,
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'Need help? Sign out, then ask the linked guardian or coordinator to reset the PIN.',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+        ),
+        child: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 32,
+                    ),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 420),
+                      child: _buildPrompt(context),
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
-        ],
+        ),
       ),
+    );
+  }
+
+  Widget _buildPrompt(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Icon(
+          widget.locked ? Icons.lock_clock_outlined : Icons.lock_outline,
+          color: colors.primary,
+          size: 32,
+        ),
+        const SizedBox(height: 16),
+        Text(
+          'Unlock ${widget.player.name}’s profile',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.headlineMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          widget.locked
+              ? 'Too many attempts. Try again in $_remainingLabel.'
+              : 'Enter the household privacy PIN to continue.',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: colors.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 24),
+        PrivacyPinField(
+          controller: widget.controller,
+          focusNode: widget.focusNode,
+          label: 'Privacy PIN',
+          enabled: !widget.busy && !widget.locked,
+          autofocus: !widget.locked,
+          textInputAction: TextInputAction.done,
+          onChanged: (_) => widget.onClearError(),
+          onSubmitted: (_) {
+            if (!widget.busy && !widget.locked) widget.onVerify();
+          },
+        ),
+        if (widget.error != null) ...[
+          const SizedBox(height: 14),
+          PrivacyPinErrorBanner(message: widget.error!),
+        ],
+        const SizedBox(height: 12),
+        PrivacyPinPrimaryButton(
+          label: 'Unlock profile',
+          onPressed: widget.locked ? null : widget.onVerify,
+          busy: widget.busy,
+          icon: Icons.lock_open_rounded,
+        ),
+        const SizedBox(height: 12),
+        Text(
+          'Need help? Sign out, then ask the linked guardian or coordinator to reset the PIN.',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: colors.onSurfaceVariant,
+          ),
+        ),
+      ],
     );
   }
 }
