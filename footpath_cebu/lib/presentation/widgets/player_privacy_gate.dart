@@ -529,7 +529,9 @@ class _PinPromptState extends State<_PinPrompt> {
         Text(
           widget.locked
               ? 'Too many attempts. Try again in $_remainingLabel.'
-              : 'Enter the household privacy PIN to continue.',
+              : widget.isGuardian
+              ? 'Enter the privacy PIN for the player you selected.'
+              : 'Enter your household privacy PIN to continue.',
           textAlign: TextAlign.center,
           style: theme.textTheme.bodyMedium?.copyWith(
             color: colors.onSurfaceVariant,
@@ -563,7 +565,9 @@ class _PinPromptState extends State<_PinPrompt> {
         ),
         const SizedBox(height: 12),
         Text(
-          'Need help? Sign out, then ask the linked guardian or coordinator to reset the PIN.',
+          widget.isGuardian
+              ? 'Forgot the PIN? Ask your club coordinator for help.'
+              : 'Forgot your PIN? Ask your guardian or club coordinator to reset it.',
           textAlign: TextAlign.center,
           style: theme.textTheme.bodySmall?.copyWith(
             color: colors.onSurfaceVariant,
