@@ -137,6 +137,36 @@ class _SwitcherState extends State<_Switcher> {
 }
 
 void main() {
+  testWidgets('player unlock identifies the profile as their own', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          playerPrivacyPinRepositoryProvider.overrideWithValue(_PinRepo()),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(
+            body: PlayerPrivacyGate(
+              player: _first,
+              child: Text('Private dashboard'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Unlock your profile'), findsOneWidget);
+    expect(find.text('Private dashboard'), findsNothing);
+
+    await tester.enterText(find.byType(TextField), '1234');
+    await tester.tap(find.text('Unlock profile'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Private dashboard'), findsOneWidget);
+  });
+
   testWidgets('locked PIN exposes no navigation or manual refresh actions', (
     tester,
   ) async {
