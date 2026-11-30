@@ -193,6 +193,14 @@ void main() {
     expect(find.text('Check lock status'), findsNothing);
     expect(find.textContaining('Reset PIN'), findsNothing);
     expect(tester.widget<TextField>(find.byType(TextField)).enabled, isFalse);
+    final visibility = tester.widget<TextButton>(
+      find.widgetWithText(TextButton, 'Show PIN'),
+    );
+    expect(visibility.onPressed, isNull);
+    final unlock = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Unlock profile'),
+    );
+    expect(unlock.onPressed, isNull);
     expect(repository.fetchCount, 1);
     expect(privacyNotificationGuard.isActive, isTrue);
     await tester.pumpWidget(const SizedBox.shrink());
