@@ -219,6 +219,7 @@ class _PlayerPrivacyGateState extends ConsumerState<PlayerPrivacyGate> {
         }
         if (!pinStatus.hasPin) return widget.child;
         return _PinPrompt(
+          isGuardian: widget.isGuardian,
           player: widget.player,
           controller: _pinController,
           focusNode: _pinFocus,
@@ -367,6 +368,7 @@ class _PinSetupPrompt extends StatelessWidget {
 
 class _PinPrompt extends StatefulWidget {
   const _PinPrompt({
+    required this.isGuardian,
     required this.player,
     required this.controller,
     required this.focusNode,
@@ -379,6 +381,7 @@ class _PinPrompt extends StatefulWidget {
     required this.onRefreshStatus,
   });
 
+  final bool isGuardian;
   final Player player;
   final TextEditingController controller;
   final FocusNode focusNode;
@@ -514,7 +517,9 @@ class _PinPromptState extends State<_PinPrompt> {
         ),
         const SizedBox(height: 16),
         Text(
-          'Unlock ${widget.player.name}’s profile',
+          widget.isGuardian
+              ? 'Unlock ${widget.player.name}’s profile'
+              : 'Unlock your profile',
           textAlign: TextAlign.center,
           style: theme.textTheme.headlineMedium?.copyWith(
             fontWeight: FontWeight.w700,
@@ -549,7 +554,9 @@ class _PinPromptState extends State<_PinPrompt> {
         ],
         const SizedBox(height: 12),
         PrivacyPinPrimaryButton(
-          label: 'Unlock profile',
+          label: widget.isGuardian
+              ? 'Unlock ${widget.player.name}’s profile'
+              : 'Unlock your profile',
           onPressed: widget.locked ? null : widget.onVerify,
           busy: widget.busy,
           icon: Icons.lock_open_rounded,
