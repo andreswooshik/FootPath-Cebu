@@ -292,16 +292,14 @@ class _PinSlot extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: enabled
-            ? colors.surfaceContainerHighest
-            : colors.surfaceContainer,
+        color: enabled ? colors.surface : colors.surfaceContainer,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: hasError
               ? colors.error
               : active
               ? colors.primary
-              : colors.outlineVariant,
+              : colors.outline,
           width: active ? 2 : 1,
         ),
       ),
