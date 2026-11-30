@@ -43,7 +43,10 @@ void main() {
     await tester.pump();
     expect(find.text('6'), findsNothing);
 
-    await tester.showKeyboard(find.byType(TextField));
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).focusNode!.hasFocus,
+      isTrue,
+    );
     await tester.testTextInput.receiveAction(TextInputAction.done);
     expect(submitted, '123456');
   });

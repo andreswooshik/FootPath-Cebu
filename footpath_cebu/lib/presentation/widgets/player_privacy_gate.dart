@@ -556,9 +556,7 @@ class _PinPromptState extends State<_PinPrompt> {
         ],
         const SizedBox(height: 12),
         PrivacyPinPrimaryButton(
-          label: widget.isGuardian
-              ? 'Unlock ${widget.player.name}’s profile'
-              : 'Unlock your profile',
+          label: 'Unlock profile',
           onPressed: widget.locked ? null : widget.onVerify,
           busy: widget.busy,
           icon: Icons.lock_open_rounded,

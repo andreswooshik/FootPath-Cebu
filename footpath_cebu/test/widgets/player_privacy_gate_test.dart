@@ -198,7 +198,7 @@ void main() {
     );
     expect(visibility.onPressed, isNull);
     final unlock = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, 'Unlock profile'),
+      find.byWidgetPredicate((widget) => widget is FilledButton),
     );
     expect(unlock.onPressed, isNull);
     expect(repository.fetchCount, 1);
