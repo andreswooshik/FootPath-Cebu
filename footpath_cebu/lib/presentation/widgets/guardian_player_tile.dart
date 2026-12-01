@@ -24,7 +24,7 @@ class GuardianPlayerTile extends StatelessWidget {
     );
 
     return Semantics(
-      label: 'Open ${label} profile',
+      label: 'Open $label profile',
       button: true,
       onTap: onPressed,
       excludeSemantics: true,

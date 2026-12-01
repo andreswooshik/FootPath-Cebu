@@ -128,11 +128,13 @@ class _PlayerPrivacyGateState extends ConsumerState<PlayerPrivacyGate> {
       if (!mounted || widget.player.id != playerId) return;
       ref.read(privacyUnlockedPlayersProvider.notifier).unlock(playerId, token);
     } on PlayerPrivacyPinException catch (e) {
-      if (mounted && widget.player.id == playerId)
+      if (mounted && widget.player.id == playerId) {
         setState(() => _error = e.message);
+      }
     } finally {
-      if (mounted && widget.player.id == playerId)
+      if (mounted && widget.player.id == playerId) {
         setState(() => _busy = false);
+      }
     }
   }
 
