@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:footpath_cebu/core/theme/app_motion.dart';
 import 'package:footpath_cebu/presentation/screens/guardian_dashboard_screen.dart';
 import 'package:footpath_cebu/presentation/screens/portal_shell_screen.dart';
+import 'package:footpath_cebu/presentation/widgets/guardian_player_tile.dart';
 import 'package:footpath_cebu/presentation/widgets/player_card.dart';
 
 void main() {
@@ -57,7 +58,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('My Players'), findsOneWidget);
-    expect(find.byType(DropdownButton<String>), findsOneWidget);
+    expect(find.byType(GuardianPlayerTile), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 
@@ -123,11 +124,9 @@ void main() {
     // No child-scoped information is shown until the guardian chooses a
     // player explicitly.
     expect(find.byType(PlayerCard), findsNothing);
-    expect(find.byType(DropdownButton<String>), findsOneWidget);
+    expect(find.byType(GuardianPlayerTile), findsWidgets);
 
-    await tester.tap(find.byType(DropdownButton<String>));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Ralf Andre Messi').last);
+    await tester.tap(find.text('Ralf Andre Messi'));
     await tester.pumpAndSettle();
     expect(find.byType(PlayerCard), findsOneWidget);
 
@@ -140,6 +139,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Recent Attendance'), findsOneWidget);
     expect(find.text('View Full History'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Switch player'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose a player'), findsOneWidget);
+    expect(find.byType(GuardianPlayerTile), findsWidgets);
+    expect(find.byType(PlayerCard), findsNothing);
   });
 
   testWidgets('Guardian notification route selects a safe default schedule', (
