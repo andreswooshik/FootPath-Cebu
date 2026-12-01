@@ -11,15 +11,18 @@ final linkedPlayersProvider = FutureProvider.autoDispose<List<Player>>(
   (ref) => ref.watch(getLinkedPlayersProvider)(),
 );
 
-/// Which child the guardian is looking at. Null until they pick one — the
-/// derived [selectedChildProvider] falls back to the first linked child.
+/// The selected child ID, or null while the guardian is choosing a player.
 class SelectedChildIdNotifier extends Notifier<String?> {
   /// Creates the initial state for this feature controller.
   @override
   String? build() => null;
 
   /// Selects the child whose data the guardian dashboard should display.
-  void select(String childId) {
+  void select(String childId) => _setSelection(childId);
+
+  void clearSelection() => _setSelection(null);
+
+  void _setSelection(String? childId) {
     if (state == childId) return;
 
     // An unlock grant belongs to one deliberate profile-viewing action. When

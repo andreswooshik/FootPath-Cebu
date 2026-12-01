@@ -51,6 +51,14 @@ class GuardianDashboardScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('My Players'),
         actions: [
+          if (selected != null && !privacyGateActive)
+            IconButton(
+              icon: const Icon(Icons.switch_account_outlined),
+              tooltip: 'Switch player',
+              onPressed: ref
+                  .read(selectedChildIdProvider.notifier)
+                  .clearSelection,
+            ),
           if (!privacyGateActive) const NotificationBell(),
           IconButton(
             icon: const Icon(Icons.logout),
@@ -83,27 +91,10 @@ class GuardianDashboardScreen extends ConsumerWidget {
                         .select,
                   );
                 }
-                return Column(
-                  children: [
-                    if (!privacyGateActive)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                        child: _PlayerSelector(
-                          children: children,
-                          selectedId: selected.id,
-                          onChanged: (id) => ref
-                              .read(selectedChildIdProvider.notifier)
-                              .select(id),
-                        ),
-                      ),
-                    Expanded(
-                      child: PlayerPrivacyGate(
-                        player: selected,
-                        isGuardian: true,
-                        child: _GuardianUnlockedContent(selector: selected),
-                      ),
-                    ),
-                  ],
+                return PlayerPrivacyGate(
+                  player: selected,
+                  isGuardian: true,
+                  child: _GuardianUnlockedContent(selector: selected),
                 );
               },
             ),
@@ -158,42 +149,6 @@ class _GuardianUnlockedContent extends ConsumerWidget {
             const SizedBox(height: 16),
             _InjuryHistoryCard(child: player),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _PlayerSelector extends StatelessWidget {
-  const _PlayerSelector({
-    required this.children,
-    required this.selectedId,
-    required this.onChanged,
-  });
-
-  final List<Player> children;
-  final String? selectedId;
-  final ValueChanged<String> onChanged;
-
-  /// Builds the player selector view.
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: DropdownButtonHideUnderline(
-          child: DropdownButton<String>(
-            isExpanded: true,
-            value: selectedId,
-            hint: const Text('Choose a player'),
-            items: [
-              for (final child in children)
-                DropdownMenuItem(value: child.id, child: Text(child.name)),
-            ],
-            onChanged: (id) {
-              if (id != null) onChanged(id);
-            },
-          ),
         ),
       ),
     );
