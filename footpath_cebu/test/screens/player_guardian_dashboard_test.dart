@@ -142,9 +142,12 @@ void main() {
     expect(find.text('Recent Attendance'), findsOneWidget);
     expect(find.text('View Full History'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Switch player'));
+    expect(find.byTooltip('Sign out'), findsNothing);
+    await tester.tap(find.byTooltip('Exit player profile'));
     await tester.pumpAndSettle();
     expect(find.text('Choose a player'), findsOneWidget);
+    expect(find.byTooltip('Sign out'), findsOneWidget);
+    expect(find.text('Unlock profile'), findsNothing);
     expect(find.byType(GuardianPlayerTile), findsWidgets);
     expect(find.byType(PlayerCard), findsNothing);
   });
@@ -171,9 +174,12 @@ void main() {
     expect(find.byType(PlayerCard), findsNothing);
 
     await tester.enterText(find.byType(TextField), '2468');
-    await tester.tap(find.byTooltip('Switch player'));
+    expect(find.byTooltip('Sign out'), findsNothing);
+    await tester.tap(find.byTooltip('Exit player profile'));
     await tester.pumpAndSettle();
     expect(find.text('Choose a player'), findsOneWidget);
+    expect(find.byTooltip('Sign out'), findsOneWidget);
+    expect(find.text('Unlock profile'), findsNothing);
 
     await tester.tap(find.text('Ralf Andre Messi'));
     await tester.pumpAndSettle();

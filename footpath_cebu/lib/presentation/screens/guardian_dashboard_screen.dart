@@ -51,20 +51,20 @@ class GuardianDashboardScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('My Players'),
         actions: [
-          if (selected != null)
-            IconButton(
-              icon: const Icon(Icons.switch_account_outlined),
-              tooltip: 'Switch player',
-              onPressed: ref
-                  .read(selectedChildIdProvider.notifier)
-                  .clearSelection,
-            ),
           if (!privacyGateActive) const NotificationBell(),
-          IconButton(
-            icon: const Icon(Icons.logout),
-            tooltip: 'Sign out',
-            onPressed: () => _signOut(context, ref),
-          ),
+          if (selected == null)
+            IconButton(
+              icon: const Icon(Icons.logout),
+              tooltip: 'Sign out',
+              onPressed: () => _signOut(context, ref),
+            )
+          else
+            IconButton(
+              icon: const Icon(Icons.logout),
+              tooltip: 'Exit player profile',
+              onPressed: () =>
+                  ref.read(selectedChildIdProvider.notifier).clearSelection(),
+            ),
         ],
       ),
       body: ResponsiveContent(
