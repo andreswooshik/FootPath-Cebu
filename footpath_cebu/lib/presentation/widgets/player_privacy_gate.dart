@@ -109,6 +109,7 @@ class _PlayerPrivacyGateState extends ConsumerState<PlayerPrivacyGate> {
 
   Future<void> _verify() async {
     if (_busy) return;
+    final playerId = widget.player.id;
     final pin = _pinController.text;
     if (!RegExp(r'^\d{4,6}$').hasMatch(pin)) {
       setState(() => _error = 'Enter your 4 to 6 digit PIN.');
@@ -121,16 +122,17 @@ class _PlayerPrivacyGateState extends ConsumerState<PlayerPrivacyGate> {
     });
     try {
       final token = await ref.read(verifyPlayerPrivacyPinProvider)(
-        widget.player.id,
+        playerId,
         pin,
       );
-      ref
-          .read(privacyUnlockedPlayersProvider.notifier)
-          .unlock(widget.player.id, token);
+      if (!mounted || widget.player.id != playerId) return;
+      ref.read(privacyUnlockedPlayersProvider.notifier).unlock(playerId, token);
     } on PlayerPrivacyPinException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted && widget.player.id == playerId)
+        setState(() => _error = e.message);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted && widget.player.id == playerId)
+        setState(() => _busy = false);
     }
   }
 

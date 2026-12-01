@@ -51,7 +51,7 @@ class GuardianDashboardScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('My Players'),
         actions: [
-          if (selected != null && !privacyGateActive)
+          if (selected != null)
             IconButton(
               icon: const Icon(Icons.switch_account_outlined),
               tooltip: 'Switch player',
