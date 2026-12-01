@@ -18,6 +18,7 @@ import 'package:footpath_cebu/presentation/theme/app_theme.dart';
 import 'package:footpath_cebu/presentation/widgets/attendance_status_chip.dart';
 import 'package:footpath_cebu/presentation/widgets/dashboard_states.dart';
 import 'package:footpath_cebu/presentation/widgets/eligibility_badge.dart';
+import 'package:footpath_cebu/presentation/widgets/guardian_player_picker.dart';
 import 'package:footpath_cebu/presentation/widgets/notification_bell.dart';
 import 'package:footpath_cebu/presentation/widgets/player_card.dart';
 import 'package:footpath_cebu/presentation/widgets/player_privacy_gate.dart';
@@ -75,27 +76,11 @@ class GuardianDashboardScreen extends ConsumerWidget {
                   return const Center(child: Text('No linked players yet.'));
                 }
                 if (selected == null) {
-                  return ListView(
-                    padding: const EdgeInsets.all(16),
-                    children: [
-                      _PlayerSelector(
-                        children: children,
-                        selectedId: null,
-                        onChanged: (id) => ref
-                            .read(selectedChildIdProvider.notifier)
-                            .select(id),
-                      ),
-                      const SizedBox(height: 24),
-                      const Card(
-                        child: Padding(
-                          padding: EdgeInsets.all(24),
-                          child: Text(
-                            'Choose a player to continue',
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                      ),
-                    ],
+                  return GuardianPlayerPicker(
+                    players: children,
+                    onSelected: ref
+                        .read(selectedChildIdProvider.notifier)
+                        .select,
                   );
                 }
                 return Column(
