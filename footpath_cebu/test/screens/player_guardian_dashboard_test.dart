@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:footpath_cebu/core/theme/app_motion.dart';
+import 'package:footpath_cebu/domain/entities/player_privacy_pin.dart';
+import 'package:footpath_cebu/presentation/providers/player_privacy_pin_providers.dart';
 import 'package:footpath_cebu/presentation/screens/guardian_dashboard_screen.dart';
 import 'package:footpath_cebu/presentation/screens/portal_shell_screen.dart';
 import 'package:footpath_cebu/presentation/widgets/guardian_player_tile.dart';
@@ -144,6 +146,41 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Choose a player'), findsOneWidget);
     expect(find.byType(GuardianPlayerTile), findsWidgets);
+    expect(find.byType(PlayerCard), findsNothing);
+  });
+
+  testWidgets('Guardian can leave a PIN prompt and return to the picker', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          playerPrivacyPinStatusProvider.overrideWith(
+            (ref, playerId) async =>
+                const PlayerPrivacyPinStatus(hasPin: true, locked: false),
+          ),
+        ],
+        child: const MaterialApp(home: GuardianPortalScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Ralf Andre Messi'));
+    await tester.pumpAndSettle();
+    expect(find.text('Unlock profile'), findsOneWidget);
+    expect(find.byType(PlayerCard), findsNothing);
+
+    await tester.enterText(find.byType(TextField), '2468');
+    await tester.tap(find.byTooltip('Switch player'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose a player'), findsOneWidget);
+
+    await tester.tap(find.text('Ralf Andre Messi'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      isEmpty,
+    );
     expect(find.byType(PlayerCard), findsNothing);
   });
 
