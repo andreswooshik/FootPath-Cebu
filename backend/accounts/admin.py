@@ -25,7 +25,13 @@ from django.template.response import TemplateResponse
 from django.urls import path, reverse
 from django.utils.html import escape, format_html
 
-from .models import Club, GuardianLink, Roles, User
+from .models import (
+    Club,
+    ClubRegistrationEmailRecipient,
+    GuardianLink,
+    Roles,
+    User,
+)
 from .services import (
     link_or_create_firebase_user,
     provision_club_coordinator,
@@ -40,6 +46,7 @@ logger = logging.getLogger(__name__)
 # not Django's Groups/Permissions. Hide Groups so the admin isn't cluttered with an
 # unused system.
 admin.site.unregister(Group)
+admin.site.index_template = 'accounts/admin/index.html'
 
 # Solid pill colour per role so the registry can be scanned at a glance. White text
 # on a saturated background stays legible in both light and dark theme.
@@ -978,3 +985,41 @@ class ClubAdmin(BulkActionLabelMixin, admin.ModelAdmin):
             style = _PILL.format(extra='color:#94A3B8;background:rgba(148,163,184,.18);')
             label = '○ Inactive'
         return format_html('<span style="{}">{}</span>', style, label)
+
+
+@admin.register(ClubRegistrationEmailRecipient)
+class ClubRegistrationEmailRecipientAdmin(admin.ModelAdmin):
+    list_display = ('email', 'is_active', 'created_at', 'created_by')
+    list_filter = ('is_active',)
+    search_fields = ('email',)
+    readonly_fields = ('created_at', 'created_by')
+
+    @staticmethod
+    def _is_super_admin(request):
+        user = request.user
+        return (
+            user.is_authenticated
+            and user.is_active
+            and user.is_staff
+            and user.role == Roles.ADMIN
+        )
+
+    def has_module_permission(self, request):
+        return self._is_super_admin(request)
+
+    def has_view_permission(self, request, obj=None):
+        return self._is_super_admin(request)
+
+    def has_add_permission(self, request):
+        return self._is_super_admin(request)
+
+    def has_change_permission(self, request, obj=None):
+        return self._is_super_admin(request)
+
+    def has_delete_permission(self, request, obj=None):
+        return self._is_super_admin(request)
+
+    def save_model(self, request, obj, form, change):
+        if not change:
+            obj.created_by = request.user
+        super().save_model(request, obj, form, change)

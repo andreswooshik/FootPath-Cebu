@@ -1,6 +1,7 @@
 import os
 from uuid import uuid4
 
+from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -92,6 +93,42 @@ class Club(models.Model):
     def club_type(self):
         """Expose the approved SCHOOL/INDEPENDENT label without new storage."""
         return ClubTypes.SCHOOL if self.is_school_affiliated else ClubTypes.INDEPENDENT
+
+
+class ClubRegistrationEmailRecipient(models.Model):
+    """An email address that receives new club-application alerts."""
+
+    email = models.EmailField(unique=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='managed_club_registration_recipients',
+    )
+
+    class Meta:
+        ordering = ['email']
+        verbose_name = 'club registration email recipient'
+        verbose_name_plural = 'club registration email recipients'
+
+    def clean(self):
+        """Normalize addresses before model-form uniqueness validation."""
+        super().clean()
+        if self.email:
+            self.email = self.email.strip().lower()
+
+    def save(self, *args, **kwargs):
+        """Keep stored addresses normalized even when saved outside Django Admin."""
+        if self.email:
+            self.email = self.email.strip().lower()
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        """Return the notification recipient address."""
+        return self.email
 
 
 class User(AbstractUser):

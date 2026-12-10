@@ -72,6 +72,26 @@ Create a Django Admin login if needed:
 .\.venv\Scripts\python.exe manage.py createsuperuser
 ```
 
+### Club registration email alerts
+
+In Django Admin, open **Club registration email recipients** to add the team
+members' email addresses that should receive new club-application alerts. These
+addresses receive email only; they do not get Super Admin login access. The
+Admin dashboard also shows a link and count for applications awaiting review.
+
+With `DJANGO_DEBUG=1`, emails are printed in the backend runserver terminal.
+To send local notifications through Gmail instead, set
+`EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend` and the Gmail SMTP
+values shown in `backend/.env.example` in your ignored `backend/.env` file.
+Use a Google App Password, not your normal account password. Restart Django
+after changing the environment. For production, configure the equivalent SMTP
+values in the deployment's secret/environment settings.
+
+The recipient list is managed separately in Django Admin under **Club
+registration email recipients**. Confirm that the intended inbox is active
+there. Changing the email backend does not resend notifications for
+applications that were already submitted.
+
 ## 3. Run on the SM-X200 tablet using USB
 
 Enable **Developer options** and **USB debugging**, connect the tablet, and
@@ -125,6 +145,15 @@ adb reverse tcp:8000 tcp:8000
 ```
 
 Also confirm Django is still running on port `8000`.
+
+### Club application says it could not be submitted
+
+The app and portal intentionally keep conflict details generic. Check the
+Django terminal for a `club registration ... (reason=...)` entry after a failed
+attempt. The reason is a non-sensitive category; for example,
+`firebase_email_conflict` means that Firebase already has the coordinator email
+but it is not linked to this pending coordinator account. Do not share passwords,
+Firebase tokens, or `.env` values when asking for help.
 
 ### Firebase login fails
 

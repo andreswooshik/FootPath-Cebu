@@ -51,6 +51,28 @@ SECRET_KEY = os.environ['DJANGO_SECRET_KEY']
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get('DJANGO_DEBUG') == '1'
 
+# Club-application email alerts. Local development prints email content to
+# the runserver console; production uses the configured SMTP service.
+EMAIL_BACKEND = os.environ.get(
+    'EMAIL_BACKEND',
+    (
+        'django.core.mail.backends.console.EmailBackend'
+        if DEBUG
+        else 'django.core.mail.backends.smtp.EmailBackend'
+    ),
+)
+EMAIL_HOST = os.environ.get('EMAIL_HOST', 'localhost')
+EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
+EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
+EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
+EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', '1') == '1'
+EMAIL_USE_SSL = os.environ.get('EMAIL_USE_SSL', '0') == '1'
+EMAIL_TIMEOUT = int(os.environ.get('EMAIL_TIMEOUT', '10'))
+DEFAULT_FROM_EMAIL = os.environ.get(
+    'DEFAULT_FROM_EMAIL',
+    'noreply@footpathcebu.com',
+)
+
 # 10.0.2.2 is the Android emulator's loopback to the host machine. In
 # production, set DJANGO_ALLOWED_HOSTS (comma-separated) to the real hostnames.
 ALLOWED_HOSTS = ['localhost', '127.0.0.1', '10.0.2.2']
@@ -130,6 +152,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'accounts.context_processors.pending_club_registration_notice',
             ],
         },
     },
@@ -426,6 +449,7 @@ JAZZMIN_SETTINGS = {
         'accounts.User': 'fas fa-user',
         'accounts.GuardianLink': 'fas fa-link',
         'accounts.Club': 'fas fa-shield-alt',
+        'accounts.ClubRegistrationEmailRecipient': 'fas fa-envelope',
     },
     'default_icon_parents': 'fas fa-chevron-circle-right',
     'default_icon_children': 'fas fa-circle',

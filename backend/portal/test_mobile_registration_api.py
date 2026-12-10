@@ -2,11 +2,17 @@ from unittest.mock import Mock, patch
 
 from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import IntegrityError
 from django.test import TestCase
 from django.urls import reverse
 from firebase_admin import auth as firebase_auth
 
-from accounts.models import Club, Roles, User
+from accounts.models import (
+    Club,
+    ClubRegistrationEmailRecipient,
+    Roles,
+    User,
+)
 from accounts.validators import (
     COACH_LICENSE_MAX_BYTES,
     MOBILE_COACH_LICENSE_MAX_BYTES,
@@ -62,6 +68,48 @@ class MobileClubRegistrationApiTests(TestCase):
         self.assertEqual(coordinator.email, 'jamie@mobile.test')
         self.assertTrue(club.coach_license.name.startswith('coach-licenses/'))
 
+    @patch('portal.registration_notifications.send_mail', return_value=1)
+    def test_submission_emails_each_active_super_admin_recipient(self, send_mail):
+        ClubRegistrationEmailRecipient.objects.create(email='first@example.test')
+        ClubRegistrationEmailRecipient.objects.create(email='second@example.test')
+        ClubRegistrationEmailRecipient.objects.create(
+            email='inactive@example.test',
+            is_active=False,
+        )
+
+        response = self.client.post(
+            reverse('mobile-club-registration'),
+            _application_data(),
+        )
+
+        self.assertEqual(response.status_code, 201, response.content)
+        send_mail.assert_called_once()
+        kwargs = send_mail.call_args.kwargs
+        self.assertEqual(
+            kwargs['recipient_list'],
+            ['first@example.test', 'second@example.test'],
+        )
+        self.assertIn('New club registration', kwargs['subject'])
+        self.assertIn('Mobile United', kwargs['message'])
+        self.assertIn('registration_state=PENDING', kwargs['message'])
+
+    @patch(
+        'portal.registration_notifications.send_mail',
+        side_effect=OSError('mail server unavailable'),
+    )
+    def test_email_failure_does_not_undo_application(self, send_mail):
+        ClubRegistrationEmailRecipient.objects.create(email='admin@example.test')
+
+        with self.assertLogs('portal.registration_notifications', level='ERROR'):
+            response = self.client.post(
+                reverse('mobile-club-registration'),
+                _application_data(),
+            )
+
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertTrue(Club.objects.filter(name='Mobile United').exists())
+        send_mail.assert_called_once()
+
     def test_duplicate_email_and_club_are_rejected_without_new_records(self):
         first = self.client.post(
             reverse('mobile-club-registration'),
@@ -76,6 +124,37 @@ class MobileClubRegistrationApiTests(TestCase):
         self.assertEqual(second.status_code, 400)
         self.assertEqual(Club.objects.filter(name='Mobile United').count(), 1)
         self.assertEqual(User.objects.filter(email='jamie@mobile.test').count(), 1)
+
+    def test_firebase_identity_conflict_is_logged_without_personal_data(self):
+        with patch(
+            'accounts.services.firebase_auth.get_user_by_email',
+            return_value=Mock(uid='existing-firebase-uid'),
+        ):
+            with self.assertLogs('portal.api_views', level='WARNING') as logs:
+                response = self.client.post(
+                    reverse('mobile-club-registration'),
+                    _application_data(),
+                )
+
+        self.assertEqual(response.status_code, 409)
+        self.assertIn('reason=firebase_email_conflict', logs.output[0])
+        self.assertNotIn('jamie@mobile.test', logs.output[0])
+        self.assertFalse(Club.objects.filter(name='Mobile United').exists())
+
+    def test_database_conflict_is_logged_without_exception_details(self):
+        with patch(
+            'portal.api_views.register_coordinator',
+            side_effect=IntegrityError('sensitive database detail'),
+        ):
+            with self.assertLogs('portal.api_views', level='ERROR') as logs:
+                response = self.client.post(
+                    reverse('mobile-club-registration'),
+                    _application_data(),
+                )
+
+        self.assertEqual(response.status_code, 409)
+        self.assertIn('reason=database_integrity_conflict', logs.output[0])
+        self.assertNotIn('sensitive database detail', logs.output[0])
 
     def test_school_affiliation_uses_existing_fields_and_requires_school_name(self):
         invalid = self.client.post(

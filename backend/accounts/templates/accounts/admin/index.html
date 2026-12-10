@@ -1,0 +1,13 @@
+{% extends "admin/index.html" %}
+
+{% block content %}
+  {% if pending_club_registration_count %}
+    <ul class="messagelist">
+      <li class="warning" role="status">
+        {{ pending_club_registration_count }} club registration{{ pending_club_registration_count|pluralize }} pending review.
+        <a href="{{ pending_club_registration_url }}">Review applications</a>
+      </li>
+    </ul>
+  {% endif %}
+  {{ block.super }}
+{% endblock %}

@@ -15,6 +15,10 @@ _PASSWORD_CHARS = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789'
 class ProvisioningError(Exception):
     """Raised when a user cannot be provisioned (bad input, conflicts)."""
 
+    def __init__(self, message, *, code='provisioning_error'):
+        super().__init__(message)
+        self.code = code
+
 
 def _require_active_club(club, *, role):
     """Return a validated tenant for every club-member account."""
@@ -102,7 +106,8 @@ def provision_coordinator_firebase_identity(user, *, password, disabled):
         if not user.firebase_uid or user.firebase_uid != firebase_user.uid:
             raise ProvisioningError(
                 'A Firebase identity already exists for this email and is not '
-                'linked to this Coordinator.'
+                'linked to this Coordinator.',
+                code='firebase_email_conflict',
             )
         firebase_user = firebase_auth.update_user(
             firebase_user.uid,
@@ -113,7 +118,10 @@ def provision_coordinator_firebase_identity(user, *, password, disabled):
     if User.objects.exclude(pk=user.pk).filter(firebase_uid=firebase_user.uid).exists():
         if created:
             firebase_auth.delete_user(firebase_user.uid)
-        raise ProvisioningError('That Firebase identity is linked to another account.')
+        raise ProvisioningError(
+            'That Firebase identity is linked to another account.',
+            code='firebase_uid_link_conflict',
+        )
 
     user.firebase_uid = firebase_user.uid
     try:
@@ -320,7 +328,10 @@ def provision_web_user(*, email, first_name, last_name, role, club, password=Non
     club = _require_active_club(club, role=role)
     email = email.strip().lower()
     if User.objects.filter(email__iexact=email).exists():
-        raise ProvisioningError(f'{email} is already provisioned.')
+        raise ProvisioningError(
+            f'{email} is already provisioned.',
+            code='coordinator_email_already_provisioned',
+        )
 
     generated = password or get_random_string(12, allowed_chars=_PASSWORD_CHARS)
     user = User(
@@ -344,7 +355,10 @@ def provision_club_coordinator(
     """Create a dual-login Coordinator, disabled everywhere while pending."""
     club = _require_active_club(club, role=Roles.COORDINATOR)
     if User.objects.filter(club=club, role=Roles.COORDINATOR).exists():
-        raise ProvisioningError('This club already has a coordinator.')
+        raise ProvisioningError(
+            'This club already has a coordinator.',
+            code='coordinator_already_exists',
+        )
     user, generated = provision_web_user(
         email=email,
         first_name=first_name,

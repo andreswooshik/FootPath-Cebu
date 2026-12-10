@@ -1,5 +1,7 @@
 """Public API surfaces backed by the portal's existing application workflow."""
 
+import logging
+
 from django.db import IntegrityError
 from rest_framework import status
 from rest_framework.parsers import FormParser, MultiPartParser
@@ -11,7 +13,10 @@ from accounts.services import ProvisioningError
 from accounts.validators import MOBILE_COACH_LICENSE_MAX_BYTES
 
 from .forms import CoordinatorSignupForm
+from .registration_notifications import email_club_registration_recipients
 from .services import register_coordinator, split_coordinator_name
+
+logger = logging.getLogger(__name__)
 
 
 class MobileClubRegistrationView(APIView):
@@ -51,7 +56,17 @@ class MobileClubRegistrationView(APIView):
                 coach_license=data['coach_license'],
                 cvfa_membership=data['cvfa_membership'],
             )
-        except (IntegrityError, ProvisioningError):
+        except IntegrityError:
+            logger.error('Mobile club registration failed (reason=database_integrity_conflict).')
+            return Response(
+                {'errors': {'__all__': ['This application could not be submitted.']}},
+                status=status.HTTP_409_CONFLICT,
+            )
+        except ProvisioningError as exc:
+            logger.warning(
+                'Mobile club registration rejected (reason=%s).',
+                exc.code,
+            )
             return Response(
                 {'errors': {'__all__': ['This application could not be submitted.']}},
                 status=status.HTTP_409_CONFLICT,
@@ -66,6 +81,7 @@ class MobileClubRegistrationView(APIView):
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
 
+        email_club_registration_recipients(club, request)
         return Response(
             {
                 'status': 'PENDING',

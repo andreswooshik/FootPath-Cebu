@@ -137,6 +137,23 @@ class CoordinatorSignupTests(TestCase):
         self.assertEqual(club.cvfa_membership, 'CVFA-12345')
         self.assertTrue(club.coach_license.name.startswith('coach-licenses/'))
 
+    def test_existing_firebase_identity_is_logged_without_personal_data(self):
+        with patch(
+            'accounts.services.firebase_auth.get_user_by_email',
+            return_value=Mock(uid='existing-firebase-uid'),
+        ):
+            with self.assertLogs('portal.views', level='WARNING') as logs:
+                response = self.client.post(
+                    reverse('portal:signup'),
+                    _signup_data(),
+                )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'The application could not be submitted.')
+        self.assertIn('reason=firebase_email_conflict', logs.output[0])
+        self.assertNotIn('jane@club.test', logs.output[0])
+        self.assertFalse(Club.objects.filter(name='Cebu United').exists())
+
     def test_school_affiliated_signup_sets_flag(self):
         resp = self.client.post(
             reverse('portal:signup'),

@@ -11,7 +11,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import PasswordChangeView
 from django.contrib.messages.views import SuccessMessageMixin
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
@@ -38,6 +38,7 @@ from .forms import (
     GuardianLinkForm,
 )
 from .ratelimit import is_rate_limited
+from .registration_notifications import email_club_registration_recipients
 from .services import (
     create_club_account,
     link_guardian,
@@ -77,7 +78,7 @@ def signup(request):
             data = form.cleaned_data
             first_name, last_name = split_coordinator_name(data['coordinator_name'])
             try:
-                register_coordinator(
+                _, club = register_coordinator(
                     first_name=first_name,
                     last_name=last_name,
                     email=data['email'],
@@ -89,7 +90,17 @@ def signup(request):
                     coach_license=data['coach_license'],
                     cvfa_membership=data['cvfa_membership'],
                 )
-            except ProvisioningError:
+            except IntegrityError:
+                logger.error('Web club registration failed (reason=database_integrity_conflict).')
+                form.add_error(
+                    None,
+                    'The application could not be submitted. Please contact an administrator.',
+                )
+            except ProvisioningError as exc:
+                logger.warning(
+                    'Web club registration rejected (reason=%s).',
+                    exc.code,
+                )
                 form.add_error(
                     None,
                     'The application could not be submitted. Please contact an administrator.',
@@ -101,6 +112,10 @@ def signup(request):
                     'Coach-license storage is temporarily unavailable.',
                 )
             else:
+                email_club_registration_recipients(
+                    club,
+                    request,
+                )
                 return redirect('portal:signup-done')
     else:
         form = CoordinatorSignupForm()
