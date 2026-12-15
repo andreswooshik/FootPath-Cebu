@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:footpath_cebu/presentation/widgets/directory_search.dart';
 import 'package:footpath_cebu/domain/entities/age_tier.dart';
 import 'package:footpath_cebu/domain/entities/club_member.dart';
 import 'package:footpath_cebu/domain/entities/coordinator_person.dart';
@@ -32,7 +33,19 @@ class CoordinatorPeopleScreen extends ConsumerStatefulWidget {
 
 class _CoordinatorPeopleScreenState
     extends ConsumerState<CoordinatorPeopleScreen> {
-  String _query = '';
+  final _search = TextEditingController();
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _changeTab(String tab) {
+    if (tab == _activeTab) return;
+    _search.clear();
+    setState(() => _activeTab = tab);
+  }
+
   String _activeTab = 'Players';
 
   /// Builds the coordinator people screen view.
@@ -75,13 +88,10 @@ class _CoordinatorPeopleScreenState
                         if (index == 0) {
                           return _PeopleHeader(
                             count: players.length,
+                            search: _search,
                             activeTab: _activeTab,
-                            onTabChanged: (value) => setState(() {
-                              _activeTab = value;
-                              _query = '';
-                            }),
-                            onChanged: (value) =>
-                                setState(() => _query = value),
+                            onTabChanged: _changeTab,
+                            onChanged: (_) => setState(() {}),
                           );
                         }
                         if (index == 1 && filtered.isEmpty) {
@@ -111,12 +121,9 @@ class _CoordinatorPeopleScreenState
                   ? ClubMemberRole.guardian
                   : ClubMemberRole.coach,
               activeTab: _activeTab,
-              query: _query,
-              onTabChanged: (value) => setState(() {
-                _activeTab = value;
-                _query = '';
-              }),
-              onChanged: (value) => setState(() => _query = value),
+              search: _search,
+              onTabChanged: _changeTab,
+              onChanged: (_) => setState(() {}),
               onPersonTap: (member) => _openDetails(
                 member.role == ClubMemberRole.guardian
                     ? CoordinatorPersonRole.guardian
@@ -180,7 +187,7 @@ class _CoordinatorPeopleScreenState
 
   /// Applies the directory search and filters to the player list.
   List<Player> _filter(List<Player> players) {
-    final query = _query.trim().toLowerCase();
+    final query = _search.text.trim().toLowerCase();
     if (query.isEmpty) return players;
     return players
         .where((player) {
@@ -195,12 +202,14 @@ class _CoordinatorPeopleScreenState
 class _PeopleHeader extends StatelessWidget {
   const _PeopleHeader({
     required this.count,
+    required this.search,
     required this.activeTab,
     required this.onTabChanged,
     required this.onChanged,
   });
 
   final int count;
+  final TextEditingController search;
   final String activeTab;
   final ValueChanged<String> onTabChanged;
   final ValueChanged<String> onChanged;
@@ -212,35 +221,42 @@ class _PeopleHeader extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            for (final tab in ['Players', 'Guardians', 'Coaches'])
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: OutlinedButton(
-                    onPressed: () => onTabChanged(tab),
-                    style: OutlinedButton.styleFrom(
-                      backgroundColor: activeTab == tab
-                          ? Colors.white
-                          : const Color(0xFFF0EFEA),
-                      foregroundColor: activeTab == tab
-                          ? AppColors.tealDark
-                          : const Color(0xFF6B6A66),
-                      side: BorderSide(
-                        color: activeTab == tab
-                            ? AppColors.teal
-                            : Colors.transparent,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+        LayoutBuilder(
+          builder: (context, box) {
+            final stack =
+                MediaQuery.textScalerOf(context).scale(14) * 22 > box.maxWidth;
+            return Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final tab in ['Players', 'Guardians', 'Coaches'])
+                  SizedBox(
+                    width: stack ? box.maxWidth : (box.maxWidth - 12) / 3,
+                    child: Semantics(
+                      selected: activeTab == tab,
+                      child: OutlinedButton(
+                        onPressed: () => onTabChanged(tab),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          backgroundColor: activeTab == tab
+                              ? AppColors.tealLight
+                              : Colors.white,
+                          foregroundColor: activeTab == tab
+                              ? AppColors.tealDark
+                              : AppColors.muted,
+                          side: BorderSide(
+                            color: activeTab == tab
+                                ? AppColors.teal
+                                : AppColors.line,
+                          ),
+                        ),
+                        child: Text(tab),
                       ),
                     ),
-                    child: Text(tab),
                   ),
-                ),
-              ),
-          ],
+              ],
+            );
+          },
         ),
         const SizedBox(height: 16),
         Text(
@@ -248,13 +264,10 @@ class _PeopleHeader extends StatelessWidget {
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         const SizedBox(height: 12),
-        TextField(
+        DirectorySearch(
+          controller: search,
           onChanged: onChanged,
-          textInputAction: TextInputAction.search,
-          decoration: InputDecoration(
-            hintText: 'Search ${activeTab.toLowerCase()}',
-            prefixIcon: Icon(Icons.search),
-          ),
+          hint: 'Search ${activeTab.toLowerCase()}',
         ),
       ],
     ),
@@ -265,7 +278,7 @@ class _MemberDirectory extends ConsumerWidget {
   const _MemberDirectory({
     required this.role,
     required this.activeTab,
-    required this.query,
+    required this.search,
     required this.onTabChanged,
     required this.onChanged,
     required this.onPersonTap,
@@ -273,7 +286,7 @@ class _MemberDirectory extends ConsumerWidget {
 
   final ClubMemberRole role;
   final String activeTab;
-  final String query;
+  final TextEditingController search;
   final ValueChanged<String> onTabChanged;
   final ValueChanged<String> onChanged;
   final ValueChanged<ClubMember> onPersonTap;
@@ -289,7 +302,7 @@ class _MemberDirectory extends ConsumerWidget {
         onRetry: () => ref.invalidate(clubMembersProvider(role)),
       ),
       data: (rows) {
-        final normalized = query.trim().toLowerCase();
+        final normalized = search.text.trim().toLowerCase();
         final filtered = rows
             .where((member) {
               return normalized.isEmpty ||
@@ -311,6 +324,7 @@ class _MemberDirectory extends ConsumerWidget {
                 if (index == 0) {
                   return _PeopleHeader(
                     count: rows.length,
+                    search: search,
                     activeTab: activeTab,
                     onTabChanged: onTabChanged,
                     onChanged: onChanged,

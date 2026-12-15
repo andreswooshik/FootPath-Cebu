@@ -82,24 +82,25 @@ class _PortalShellState extends State<PortalShell> {
         if (!didPop && _selectedIndex != 0) setState(() => _selectedIndex = 0);
       },
       child: Scaffold(
-        body: useRail
-            ? Row(
-                children: [
-                  ColoredBox(
-                    color: AppColors.forest,
-                    child: SafeArea(
-                      right: false,
-                      child: widget.navigationRailBuilder!(
-                        _selectedIndex,
-                        _selectTab,
-                        width >= 1100,
-                      ),
-                    ),
+        // Keep the stack at the same level when the window crosses the rail
+        // breakpoint so text fields, scroll positions and focus survive.
+        body: Row(
+          children: [
+            if (useRail)
+              ColoredBox(
+                color: AppColors.forest,
+                child: SafeArea(
+                  right: false,
+                  child: widget.navigationRailBuilder!(
+                    _selectedIndex,
+                    _selectTab,
+                    width >= 1100,
                   ),
-                  Expanded(child: tabBody),
-                ],
-              )
-            : tabBody,
+                ),
+              ),
+            Expanded(child: tabBody),
+          ],
+        ),
         bottomNavigationBar: widget.showNavigation && !useRail
             ? widget.navigationBarBuilder(_selectedIndex, _selectTab)
             : null,
