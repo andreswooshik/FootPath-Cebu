@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:footpath_cebu/presentation/widgets/dashboard_layout.dart';
 
 import 'package:footpath_cebu/presentation/providers/coach_overview_providers.dart';
 import 'package:footpath_cebu/presentation/theme/app_theme.dart';
@@ -15,56 +16,81 @@ class TeamOverviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.groups, color: theme.colorScheme.primary),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Team Overview',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
+    final summary = PitchPanel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.groups_outlined, color: AppColors.lime),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Team Overview',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: Colors.white,
                   ),
                 ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            if (overview.academicEligibilityApplicable)
-              AdaptiveInlineLayout(
-                spacing: 18,
-                widthBreakpoint: 400,
-                leading: Align(
-                  alignment: Alignment.centerLeft,
-                  child: _ReadyGauge(percent: overview.readyPercent),
-                ),
-                trailing: _NextSession(overview: overview),
-              )
-            else
-              _NextSession(overview: overview),
-            if (overview.alerts.isNotEmpty) ...[
-              const SizedBox(height: 16),
-              const Divider(height: 1),
-              const SizedBox(height: 12),
-              Text(
-                'Needs attention',
-                style: theme.textTheme.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
               ),
-              const SizedBox(height: 8),
-              for (final alert in overview.alerts) _AlertRow(alert: alert),
             ],
-          ],
-        ),
+          ),
+          const SizedBox(height: 16),
+          if (overview.academicEligibilityApplicable)
+            AdaptiveInlineLayout(
+              spacing: 18,
+              widthBreakpoint: 280,
+              leading: Align(
+                alignment: Alignment.centerLeft,
+                child: _ReadyGauge(percent: overview.readyPercent),
+              ),
+              trailing: _NextSession(overview: overview),
+            )
+          else
+            _NextSession(overview: overview),
+        ],
       ),
+    );
+    if (overview.alerts.isEmpty) return Card(child: summary);
+    final alerts = Padding(
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Needs attention',
+            style: theme.textTheme.labelLarge?.copyWith(
+              fontWeight: FontWeight.w800,
+              color: AppColors.ink,
+            ),
+          ),
+          const SizedBox(height: 8),
+          for (final alert in overview.alerts) _AlertRow(alert: alert),
+        ],
+      ),
+    );
+    return LayoutBuilder(
+      builder: (context, box) {
+        if (AdaptiveLayoutPolicy.shouldStack(
+          context,
+          box.maxWidth,
+          widthBreakpoint: 740,
+        )) {
+          return Card(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [summary, alerts],
+            ),
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: Card(child: summary)),
+            const SizedBox(width: AppLayout.gutter),
+            Expanded(child: Card(child: alerts)),
+          ],
+        );
+      },
     );
   }
 }
@@ -96,8 +122,8 @@ class _ReadyGauge extends StatelessWidget {
                 value: v,
                 strokeWidth: 9,
                 strokeCap: StrokeCap.round,
-                backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                valueColor: const AlwaysStoppedAnimation(AppColors.teal),
+                backgroundColor: const Color(0x33FFFFFF),
+                valueColor: const AlwaysStoppedAnimation(AppColors.lime),
               ),
             ),
           ),
@@ -118,7 +144,7 @@ class _ReadyGauge extends StatelessWidget {
                   Text(
                     'ready',
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                      color: const Color(0xFFD2E8E0),
                     ),
                   ),
                 ],
@@ -170,14 +196,14 @@ class _NextSession extends StatelessWidget {
         const SizedBox(height: 10),
         Row(
           children: [
-            const Icon(Icons.event, size: 16, color: AppColors.teal),
+            const Icon(Icons.event, size: 16, color: AppColors.lime),
             const SizedBox(width: 6),
             Expanded(
               child: Text(
                 session == null
                     ? 'No sessions scheduled'
                     : 'Next: ${session.title}',
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.bodySmall?.copyWith(
                   fontWeight: FontWeight.w700,
@@ -192,7 +218,7 @@ class _NextSession extends StatelessWidget {
             '${_months[session.date.month - 1]} ${session.date.day}'
             ' · ${session.startTime}',
             style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+              color: const Color(0xFFD2E8E0),
             ),
           ),
         ],
@@ -210,7 +236,7 @@ class _AlertRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final (color, icon) = switch (alert.severity) {
-      AlertSeverity.critical => (const Color(0xFFE53935), Icons.error_outline),
+      AlertSeverity.critical => (AppColors.danger, Icons.error_outline),
       AlertSeverity.warning => (AppColors.coral, Icons.warning_amber_rounded),
       AlertSeverity.info => (AppColors.teal, Icons.info_outline),
     };

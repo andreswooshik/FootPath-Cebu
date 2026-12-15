@@ -63,6 +63,13 @@ void main() {
 
     expect(find.text('Ralf Andre Messi'), findsOneWidget);
     expect(find.text('Rhobert Ronaldo'), findsNothing);
+    await tester.tap(find.byTooltip('Clear search'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      isEmpty,
+    );
+    expect(find.text('Rhobert Ronaldo'), findsOneWidget);
   });
 
   testWidgets('renders a tier filter chip per tier, plus All', (tester) async {

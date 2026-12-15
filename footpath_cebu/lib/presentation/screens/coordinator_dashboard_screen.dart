@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:footpath_cebu/presentation/widgets/dashboard_layout.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:footpath_cebu/core/utils/date_format.dart';
@@ -67,48 +68,77 @@ class CoordinatorDashboardScreen extends ConsumerWidget {
           ]);
         },
         child: ResponsiveContent(
+          maxWidth: 1080,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 18, 16, 32),
             children: [
-              _SectionTitle(
-                overline: '${DateTime.now().year} Season',
-                title: 'Tournament record',
-                action: 'View all',
-                onAction: onOpenSchedule,
-              ),
-              const SizedBox(height: 10),
-              _RecordSurface(summary: summary),
-              const SizedBox(height: 28),
-              const _SectionTitle(title: 'Next fixture'),
-              const SizedBox(height: 10),
-              if (fixture == null)
-                _EmptySurface(
-                  icon: Icons.event_available_outlined,
-                  title: 'No upcoming fixture',
-                  message: 'Published tournament fixtures will appear here.',
-                  action: 'Manage schedule',
-                  onAction: onOpenSchedule,
-                )
-              else
-                _FixtureSurface(fixture: fixture, onOpen: onOpenSchedule),
-              const SizedBox(height: 28),
-              _SectionTitle(
-                title: 'Recent tournaments',
-                action: 'See all',
-                onAction: onOpenSchedule,
-              ),
-              const SizedBox(height: 10),
-              _TournamentRows(schedules: schedules, onOpen: onOpenSchedule),
-              const SizedBox(height: 28),
-              const _SectionTitle(title: 'Needs attention'),
-              const SizedBox(height: 10),
-              _AttentionRows(
-                injuryReviews: reviews,
-                missingResults: missingResults,
-                unassignedPlayers: unassigned,
-                onOpenOperations: onOpenOperations,
-                onOpenPeople: onOpenPeople,
+              DashboardColumns(
+                gap: 24,
+                summary: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _SectionTitle(
+                      overline: '${DateTime.now().year} Season',
+                      title: 'Tournament record',
+                      action: 'View all',
+                      onAction: onOpenSchedule,
+                    ),
+                    const SizedBox(height: 10),
+                    _RecordSurface(summary: summary),
+                  ],
+                ),
+                details: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const _SectionTitle(title: 'Next fixture'),
+                    const SizedBox(height: 10),
+                    if (fixture == null)
+                      _EmptySurface(
+                        icon: Icons.event_available_outlined,
+                        title: 'No upcoming fixture',
+                        message:
+                            'Published tournament fixtures will appear here.',
+                        action: 'Manage schedule',
+                        onAction: onOpenSchedule,
+                      )
+                    else
+                      _FixtureSurface(fixture: fixture, onOpen: onOpenSchedule),
+                    const SizedBox(height: 28),
+                    DashboardColumns(
+                      gap: 24,
+                      summary: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _SectionTitle(
+                            title: 'Recent tournaments',
+                            action: 'See all',
+                            onAction: onOpenSchedule,
+                          ),
+                          const SizedBox(height: 10),
+                          _TournamentRows(
+                            schedules: schedules,
+                            onOpen: onOpenSchedule,
+                          ),
+                        ],
+                      ),
+                      details: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const _SectionTitle(title: 'Needs attention'),
+                          const SizedBox(height: 10),
+                          _AttentionRows(
+                            injuryReviews: reviews,
+                            missingResults: missingResults,
+                            unassignedPlayers: unassigned,
+                            onOpenOperations: onOpenOperations,
+                            onOpenPeople: onOpenPeople,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -213,15 +243,14 @@ class _RecordSurface extends StatelessWidget {
   Widget build(BuildContext context) => _Surface(
     child: Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.all(18),
+        PitchPanel(
           child: Row(
             children: [
               Container(
                 height: 46,
                 width: 46,
                 decoration: BoxDecoration(
-                  color: AppColors.tealLight,
+                  color: AppColors.lime,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Icon(
@@ -236,15 +265,21 @@ class _RecordSurface extends StatelessWidget {
                   children: [
                     Text(
                       '${summary.wins}',
-                      style: Theme.of(context).textTheme.headlineMedium,
+                      style: Theme.of(
+                        context,
+                      ).textTheme.headlineMedium?.copyWith(color: Colors.white),
                     ),
                     Text(
                       'Matches won',
-                      style: Theme.of(context).textTheme.titleSmall,
+                      style: Theme.of(
+                        context,
+                      ).textTheme.titleSmall?.copyWith(color: Colors.white),
                     ),
                     Text(
                       'Recorded results this season',
-                      style: Theme.of(context).textTheme.bodySmall,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: const Color(0xFFD2E8E0),
+                      ),
                     ),
                   ],
                 ),
@@ -279,6 +314,7 @@ class _MiniStat extends StatelessWidget {
   const _MiniStat({required this.value, required this.label});
   final String value;
   final String label;
+
   /// Builds the mini stat view.
   @override
   Widget build(BuildContext context) => Padding(
@@ -464,6 +500,7 @@ class _AttentionRow extends StatelessWidget {
   final String subtitle;
   final VoidCallback onTap;
   final bool urgent;
+
   /// Builds the attention row view.
   @override
   Widget build(BuildContext context) => ListTile(
@@ -484,6 +521,7 @@ class _DetailLine extends StatelessWidget {
   const _DetailLine({required this.icon, required this.text});
   final IconData icon;
   final String text;
+
   /// Builds the detail line view.
   @override
   Widget build(BuildContext context) => Row(
@@ -502,6 +540,7 @@ class _DetailLine extends StatelessWidget {
 class _Tag extends StatelessWidget {
   const _Tag({required this.label});
   final String label;
+
   /// Builds the tag view.
   @override
   Widget build(BuildContext context) => Container(
@@ -517,17 +556,11 @@ class _Tag extends StatelessWidget {
 class _Surface extends StatelessWidget {
   const _Surface({required this.child});
   final Widget child;
+
   /// Builds the surface view.
   @override
-  Widget build(BuildContext context) => Card(
-    margin: EdgeInsets.zero,
-    elevation: 0,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(12),
-      side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
-    ),
-    child: child,
-  );
+  Widget build(BuildContext context) =>
+      Card(margin: EdgeInsets.zero, child: child);
 }
 
 class _EmptySurface extends StatelessWidget {
@@ -543,6 +576,7 @@ class _EmptySurface extends StatelessWidget {
   final String message;
   final String action;
   final VoidCallback onAction;
+
   /// Builds the empty surface view.
   @override
   Widget build(BuildContext context) => _Surface(

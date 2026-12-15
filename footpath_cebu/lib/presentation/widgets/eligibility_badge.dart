@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:footpath_cebu/domain/entities/player.dart';
 import 'package:footpath_cebu/presentation/widgets/app_status_chip.dart';
+import 'package:footpath_cebu/presentation/theme/app_theme.dart';
 
 /// Privacy-safe eligibility copy shared by player, guardian, and coach views.
 /// It describes only the approved status flag and never infers school details.
@@ -40,3 +41,10 @@ class EligibilityBadge extends StatelessWidget {
     );
   }
 }
+
+Color eligibilityColor(EligibilityStatus status) => switch (status) {
+  EligibilityStatus.eligible => AppColors.teal,
+  EligibilityStatus.notEligible => AppColors.danger,
+  EligibilityStatus.pending => AppColors.warning,
+  EligibilityStatus.academicWarning => AppColors.coral,
+};

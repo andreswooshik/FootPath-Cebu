@@ -44,6 +44,14 @@ class CoachDashboardScreen extends ConsumerStatefulWidget {
 class _CoachDashboardScreenState extends ConsumerState<CoachDashboardScreen> {
   /// Compact list of mini cards vs. the full FUT-card grid.
   bool _compact = false;
+  late final _search = TextEditingController(
+    text: ref.read(rosterFilterProvider).query,
+  );
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   /// Opens the selected player profile from the coach roster.
   void _openProfile(Player player) {
@@ -139,6 +147,7 @@ class _CoachDashboardScreenState extends ConsumerState<CoachDashboardScreen> {
                       ),
                       const SizedBox(height: 12),
                       _SearchBar(
+                        controller: _search,
                         onChanged: ref
                             .read(rosterFilterProvider.notifier)
                             .search,
@@ -313,7 +322,7 @@ class _TierFilterBar extends ConsumerWidget {
 
     final filterHeight = MediaQuery.textScalerOf(
       context,
-    ).scale(40).clamp(40.0, 72.0);
+    ).scale(48).clamp(48.0, 80.0);
     return SizedBox(
       height: filterHeight,
       child: ListView(
@@ -340,7 +349,8 @@ class _TierFilterBar extends ConsumerWidget {
 }
 
 class _SearchBar extends StatelessWidget {
-  const _SearchBar({required this.onChanged});
+  const _SearchBar({required this.onChanged, required this.controller});
+  final TextEditingController controller;
 
   final ValueChanged<String> onChanged;
 
@@ -348,12 +358,25 @@ class _SearchBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return TextField(
+      controller: controller,
+      textInputAction: TextInputAction.search,
       onChanged: onChanged,
       decoration: InputDecoration(
         hintText: 'Search player or position',
         prefixIcon: const Icon(Icons.search),
-        isDense: true,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(24)),
+        suffixIcon: ValueListenableBuilder<TextEditingValue>(
+          valueListenable: controller,
+          builder: (_, value, _) => value.text.isEmpty
+              ? const SizedBox.shrink()
+              : IconButton(
+                  tooltip: 'Clear search',
+                  icon: const Icon(Icons.close),
+                  onPressed: () {
+                    controller.clear();
+                    onChanged('');
+                  },
+                ),
+        ),
       ),
     );
   }
