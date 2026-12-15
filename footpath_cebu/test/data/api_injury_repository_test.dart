@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:footpath_cebu/data/network/authenticated_api_client.dart';
@@ -43,6 +44,84 @@ AuthenticatedApiClient _api(http.Client client) => AuthenticatedApiClient(
 );
 
 void main() {
+  test(
+    'uploads, replaces, fetches and removes a private attachment with the player unlock',
+    () async {
+      final requests = <http.Request>[];
+      final file = InjuryUpload(
+        bytes: Uint8List.fromList([1, 2, 3]),
+        contentType: 'application/pdf',
+        name: 'personal.pdf',
+      );
+      final repository = ApiInjuryRepository(
+        api: _api(
+          MockClient((request) async {
+            requests.add(request);
+            if (request.method == 'GET') {
+              return http.Response.bytes(
+                file.bytes,
+                200,
+                headers: {'content-type': 'application/pdf'},
+              );
+            }
+            return http.Response(
+              jsonEncode({
+                ..._injuryJson(),
+                'attachmentType': 'application/pdf',
+                'canManageAttachment': true,
+              }),
+              200,
+            );
+          }),
+        ),
+        unlockTokenFor: (playerId) => 'grant-$playerId',
+      );
+      final draft = InjuryRecord.fromJson({..._injuryJson(), 'id': null});
+      final saved = await repository.saveInjury(draft, attachment: file);
+      expect(saved.attachmentType, 'application/pdf');
+      expect(saved.canManageAttachment, isTrue);
+      await repository.saveInjury(saved, attachment: file);
+      expect(await repository.fetchAttachment(saved), file.bytes);
+      await repository.saveInjury(saved, removeAttachment: true);
+      expect(requests.map((r) => r.method), ['POST', 'PUT', 'GET', 'PUT']);
+      for (final request in requests) {
+        expect(request.headers['X-Player-Unlock'], 'grant-player-1');
+        expect(request.headers['Authorization'], 'Bearer id-token');
+      }
+      for (final request in requests.take(2)) {
+        expect(
+          request.headers['Content-Type'],
+          startsWith('multipart/form-data'),
+        );
+        final body = utf8.decode(request.bodyBytes);
+        expect(body, contains('name="attachment"'));
+        expect(body, contains('filename="injury-report.pdf"'));
+        expect(body, isNot(contains(file.name)));
+        expect(body, contains('player-1'));
+        expect(body, contains('Sprained ankle'));
+      }
+      expect(requests[2].url.path, '/api/injuries/injury-1/attachment/');
+      expect(jsonDecode(requests.last.body)['removeAttachment'], isTrue);
+    },
+  );
+
+  test('rejects an empty, oversized or unsupported injury file', () {
+    for (final (size, type) in [
+      (0, 'image/png'),
+      (50 * 1024 * 1024 + 1, 'image/jpeg'),
+      (1, 'text/plain'),
+    ]) {
+      expect(
+        () => InjuryUpload(
+          bytes: Uint8List(size),
+          contentType: type,
+          name: 'test',
+        ),
+        throwsFormatException,
+      );
+    }
+  });
+
   test(
     'submits a targeted Pending report with the player unlock token',
     () async {

@@ -1,8 +1,12 @@
+import 'dart:typed_data';
+
 import 'package:footpath_cebu/domain/entities/injury_record.dart';
 
 /// Reads a player's injury history — used by the player's own screen and the
 /// coach's read-only view.
 abstract class InjuryReader {
+  Future<Uint8List> fetchAttachment(InjuryRecord record);
+
   /// Returns the player's injuries, most recent first.
   Future<List<InjuryRecord>> fetchInjuriesForPlayer(
     String playerId, {
@@ -20,7 +24,11 @@ abstract class InjuryReader {
 abstract class InjuryWriter {
   /// Creates (id == null) or updates (id set) one record. Returns the saved
   /// record as the server stored it.
-  Future<InjuryRecord> saveInjury(InjuryRecord record);
+  Future<InjuryRecord> saveInjury(
+    InjuryRecord record, {
+    InjuryUpload? attachment,
+    bool removeAttachment = false,
+  });
 
   Future<void> deleteInjury(InjuryRecord record);
 

@@ -1,3 +1,39 @@
+import 'dart:typed_data';
+
+import 'package:footpath_cebu/domain/entities/upload_limits.dart';
+
+/// Only a draft holds the selected file. Saved reports carry its media type.
+class InjuryUpload {
+  InjuryUpload({
+    required this.bytes,
+    required this.contentType,
+    required this.name,
+  }) {
+    if (bytes.isEmpty) throw const FormatException('Choose a non-empty file.');
+    if (bytes.length > UploadLimits.bytes) {
+      throw const FormatException(UploadLimits.tooLarge);
+    }
+    if (!extensions.containsKey(contentType)) {
+      throw const FormatException('Choose a PDF, JPG or PNG file.');
+    }
+  }
+
+  static const extensions = {
+    'image/jpeg': 'jpg',
+    'image/png': 'png',
+    'application/pdf': 'pdf',
+  };
+  final Uint8List bytes;
+  final String contentType;
+  final String name;
+
+  String get sizeLabel {
+    final mb = bytes.length / (1024 * 1024);
+    if (mb < 1) return '${(bytes.length / 1024).ceil()} KB';
+    return '${mb.toStringAsFixed(1)} MB';
+  }
+}
+
 /// Injury status values. Kept as an enum so the UI never deals with raw
 /// strings and invalid states are unrepresentable.
 enum InjuryStatus { active, recovering, recovered }
@@ -220,6 +256,8 @@ class InjuryRecord {
     this.reviewedAt,
     this.archivedAt,
     this.pendingStatusUpdate,
+    this.attachmentType,
+    this.canManageAttachment = false,
     this.canEditPending = false,
     this.canReview = false,
     this.canEditConfirmed = false,
@@ -258,6 +296,8 @@ class InjuryRecord {
   final DateTime? reviewedAt;
   final DateTime? archivedAt;
   final InjuryStatusUpdate? pendingStatusUpdate;
+  final String? attachmentType;
+  final bool canManageAttachment;
   final bool canEditPending;
   final bool canReview;
   final bool canEditConfirmed;
@@ -298,6 +338,8 @@ class InjuryRecord {
       reviewedAt: reviewedAt,
       archivedAt: archivedAt,
       pendingStatusUpdate: pendingStatusUpdate,
+      attachmentType: attachmentType,
+      canManageAttachment: canManageAttachment,
       canEditPending: canEditPending,
       canReview: canReview,
       canEditConfirmed: canEditConfirmed,
@@ -340,6 +382,8 @@ class InjuryRecord {
               json['pendingStatusUpdate'] as Map<String, dynamic>,
             )
           : null,
+      attachmentType: json['attachmentType'] as String?,
+      canManageAttachment: json['canManageAttachment'] as bool? ?? false,
       canEditPending: json['canEditPending'] as bool? ?? false,
       canReview: json['canReview'] as bool? ?? false,
       canEditConfirmed: json['canEditConfirmed'] as bool? ?? false,

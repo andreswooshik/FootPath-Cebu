@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:footpath_cebu/core/di/providers.dart';
@@ -9,6 +11,10 @@ import 'package:footpath_cebu/presentation/providers/injury_providers.dart';
 /// Fake repository that can be told to fail, so the controller's error paths
 /// are exercised without a backend.
 class _FailingInjuryRepo implements InjuryRepository {
+  @override
+  Future<Uint8List> fetchAttachment(InjuryRecord record) async =>
+      throw InjuryRepositoryException('boom');
+
   @override
   Future<List<InjuryRecord>> fetchClubInjuries({
     bool includeArchived = false,
@@ -25,8 +31,11 @@ class _FailingInjuryRepo implements InjuryRepository {
   }) async => throw InjuryRepositoryException('boom');
 
   @override
-  Future<InjuryRecord> saveInjury(InjuryRecord record) async =>
-      throw InjuryRepositoryException('boom');
+  Future<InjuryRecord> saveInjury(
+    InjuryRecord record, {
+    InjuryUpload? attachment,
+    bool removeAttachment = false,
+  }) async => throw InjuryRepositoryException('boom');
 
   @override
   Future<void> deleteInjury(InjuryRecord record) async =>
