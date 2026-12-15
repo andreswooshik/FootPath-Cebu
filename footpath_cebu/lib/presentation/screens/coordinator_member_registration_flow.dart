@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:footpath_cebu/presentation/theme/app_theme.dart';
 import 'package:footpath_cebu/domain/entities/member_registration.dart';
 import 'package:footpath_cebu/presentation/providers/member_registration_provider.dart';
 import 'package:footpath_cebu/presentation/widgets/registration_forms.dart';
@@ -72,7 +73,9 @@ class CoordinatorMemberRegistrationFlow extends ConsumerWidget {
           ),
         ),
         body: ResponsiveContent(
+          maxWidth: AppLayout.formWidth,
           child: ListView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.all(16),
             children: [
               if (state.isBusy) const LinearProgressIndicator(),

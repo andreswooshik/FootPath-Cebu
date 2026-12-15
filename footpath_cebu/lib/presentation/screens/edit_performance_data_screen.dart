@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:footpath_cebu/presentation/widgets/responsive_content.dart';
 import 'package:footpath_cebu/domain/entities/development_assessment.dart';
 import 'package:footpath_cebu/domain/entities/player.dart';
 import 'package:footpath_cebu/domain/entities/player_growth.dart';
@@ -170,39 +171,41 @@ class _EditPerformanceDataScreenState
     final isSaving = ref.watch(editPerformanceControllerProvider).isLoading;
     return Scaffold(
       appBar: AppBar(title: const Text('Player Development Assessment')),
-      body: form.when(
-        loading: () => const DashboardLoadingState(),
-        error: (error, _) => DashboardErrorState(
-          message: friendlyErrorMessage(
-            error,
-            'Check your connection and try again.',
-          ),
-          onRetry: () => ref.invalidate(
-            developmentAssessmentFormProvider(widget.player.id),
-          ),
-        ),
-        data: (data) {
-          _initialize(data);
-          return _AssessmentForm(
-            player: widget.player,
-            data: data,
-            scores: _scores!,
-            reason: _reason,
-            strengthsController: _strengthsController,
-            targetsController: _targetsController,
-            notesController: _notesController,
-            showValidation: _showValidation,
-            isSaving: isSaving,
-            domainComplete: _domainComplete,
-            onReasonChanged: (value) => setState(() => _reason = value),
-            onScoreChanged: (domain, indicator, value) => setState(() {
-              _scores = _scores!.withScore(domain, indicator, value);
-            }),
-            onTextChanged: () => setState(() {}),
-            onSave: () => _save(data),
-          );
-        },
-      ),
+      body: form
+          .when(
+            loading: () => const DashboardLoadingState(),
+            error: (error, _) => DashboardErrorState(
+              message: friendlyErrorMessage(
+                error,
+                'Check your connection and try again.',
+              ),
+              onRetry: () => ref.invalidate(
+                developmentAssessmentFormProvider(widget.player.id),
+              ),
+            ),
+            data: (data) {
+              _initialize(data);
+              return _AssessmentForm(
+                player: widget.player,
+                data: data,
+                scores: _scores!,
+                reason: _reason,
+                strengthsController: _strengthsController,
+                targetsController: _targetsController,
+                notesController: _notesController,
+                showValidation: _showValidation,
+                isSaving: isSaving,
+                domainComplete: _domainComplete,
+                onReasonChanged: (value) => setState(() => _reason = value),
+                onScoreChanged: (domain, indicator, value) => setState(() {
+                  _scores = _scores!.withScore(domain, indicator, value);
+                }),
+                onTextChanged: () => setState(() {}),
+                onSave: () => _save(data),
+              );
+            },
+          )
+          .inFormColumn(),
     );
   }
 }

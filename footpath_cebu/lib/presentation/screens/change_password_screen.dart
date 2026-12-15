@@ -83,6 +83,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
       appBar: AppBar(title: const Text('Change Password')),
       body: Center(
         child: SingleChildScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.all(24),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 400),
@@ -168,6 +169,11 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
     return TextField(
       controller: controller,
       obscureText: !state.showPasswords,
+      autofillHints: [
+        controller == _currentController
+            ? AutofillHints.password
+            : AutofillHints.newPassword,
+      ],
       autocorrect: false,
       enableSuggestions: false,
       textInputAction: isLast ? TextInputAction.done : TextInputAction.next,
@@ -177,7 +183,9 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
       decoration: InputDecoration(
         labelText: label,
         border: const OutlineInputBorder(),
+        prefixIcon: const Icon(Icons.lock_outline_rounded),
         suffixIcon: IconButton(
+          tooltip: state.showPasswords ? 'Hide passwords' : 'Show passwords',
           icon: Icon(
             state.showPasswords ? Icons.visibility : Icons.visibility_off,
           ),

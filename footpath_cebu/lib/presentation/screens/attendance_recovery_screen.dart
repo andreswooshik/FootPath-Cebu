@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:footpath_cebu/presentation/widgets/responsive_content.dart';
 import 'package:footpath_cebu/domain/entities/attendance.dart';
 import 'package:footpath_cebu/domain/entities/attendance_sync_entry.dart';
 import 'package:footpath_cebu/presentation/providers/attendance_sync_providers.dart';
@@ -11,6 +12,7 @@ import 'package:footpath_cebu/presentation/providers/squad_providers.dart';
 class AttendanceRecoveryScreen extends ConsumerStatefulWidget {
   const AttendanceRecoveryScreen({super.key, required this.entry});
   final AttendanceSyncEntry entry;
+
   /// Creates the mutable state used by this view.
   @override
   ConsumerState<AttendanceRecoveryScreen> createState() =>
@@ -115,6 +117,7 @@ class _AttendanceRecoveryScreenState
             if (!_dirty) setState(() => _dirty = true);
           },
           child: ListView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.all(16),
             children: [
               Text(
@@ -243,7 +246,7 @@ class _AttendanceRecoveryScreenState
               const SizedBox(height: 80),
             ],
           ),
-        ),
+        ).inFormColumn(),
         bottomNavigationBar: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -252,7 +255,7 @@ class _AttendanceRecoveryScreenState
               child: Text(busy ? 'Saving…' : 'Save corrections'),
             ),
           ),
-        ),
+        ).inActionBar(),
       ),
     );
   }
@@ -298,6 +301,7 @@ class _RecordDraft {
         : null,
     note: note.text.trim(),
   );
+
   /// Releases resources owned by this view when it leaves the widget tree.
   void dispose() {
     effort.dispose();

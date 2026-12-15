@@ -163,6 +163,7 @@ class _ClubRegistrationScreenState
         top: false,
         child: Form(
           key: _formKey,
+          autovalidateMode: AutovalidateMode.onUnfocus,
           child: ListView(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.fromLTRB(20, 24, 20, 40),
@@ -173,15 +174,6 @@ class _ClubRegistrationScreenState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Text(
-                        'CLUB REGISTRATION',
-                        style: TextStyle(
-                          color: AppColors.tealDark,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
                       Text(
                         'Apply to join FootPath',
                         style: Theme.of(context).textTheme.headlineSmall,
@@ -193,7 +185,12 @@ class _ClubRegistrationScreenState
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
-                      const SizedBox(height: 28),
+                      const SizedBox(height: 24),
+                      Text(
+                        'Club details',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 16),
                       _field(
                         key: const Key('club-name-field'),
                         controller: _clubName,
@@ -293,7 +290,12 @@ class _ClubRegistrationScreenState
                           onChanged: (_) =>
                               controller.clearFieldError('school_name'),
                         ),
-                      const SizedBox(height: 4),
+                      const Divider(height: 32),
+                      Text(
+                        'Coordinator sign-in',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 16),
                       _field(
                         controller: _email,
                         label: 'Coordinator email',

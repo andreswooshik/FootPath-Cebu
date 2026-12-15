@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:footpath_cebu/presentation/widgets/responsive_content.dart';
 import 'package:footpath_cebu/domain/entities/football_match.dart';
 import 'package:footpath_cebu/domain/entities/match_performance.dart';
 import 'package:footpath_cebu/presentation/providers/error_text.dart';
@@ -122,7 +123,9 @@ class _EditMatchRatingScreenState extends ConsumerState<EditMatchRatingScreen> {
       ),
       body: Form(
         key: _formKey,
+        autovalidateMode: AutovalidateMode.onUnfocus,
         child: ListView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.all(16),
           children: [
             Card(
@@ -178,7 +181,7 @@ class _EditMatchRatingScreenState extends ConsumerState<EditMatchRatingScreen> {
             ),
           ],
         ),
-      ),
+      ).inFormColumn(),
     );
   }
 }

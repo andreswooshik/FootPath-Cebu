@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:footpath_cebu/presentation/widgets/responsive_content.dart';
 import 'package:footpath_cebu/core/theme/app_motion.dart';
 import 'package:footpath_cebu/domain/entities/dispute.dart';
 import 'package:footpath_cebu/domain/entities/player.dart';
@@ -73,7 +74,9 @@ class _FlagDisputeScreenState extends ConsumerState<FlagDisputeScreen> {
       appBar: AppBar(title: const Text('Flag Dispute')),
       body: Form(
         key: _formKey,
+        autovalidateMode: AutovalidateMode.onUnfocus,
         child: ListView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.all(16),
           children: [
             Card(
@@ -139,7 +142,7 @@ class _FlagDisputeScreenState extends ConsumerState<FlagDisputeScreen> {
             ),
           ],
         ),
-      ),
+      ).inFormColumn(),
     ).animateScreenEntrance();
   }
 }
