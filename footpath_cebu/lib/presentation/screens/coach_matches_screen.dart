@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:footpath_cebu/presentation/theme/app_theme.dart';
 import 'package:footpath_cebu/core/utils/date_format.dart';
 import 'package:footpath_cebu/domain/entities/football_match.dart';
 import 'package:footpath_cebu/presentation/providers/error_text.dart';
@@ -79,9 +80,9 @@ class _MatchCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = switch (match.outcome) {
-      'Win' => Colors.green,
-      'Loss' => Colors.red,
-      _ => Colors.orange,
+      'Win' => AppColors.teal,
+      'Loss' => AppColors.danger,
+      _ => AppColors.warning,
     };
     return LayoutBuilder(
       builder: (context, constraints) {

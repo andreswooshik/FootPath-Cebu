@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:footpath_cebu/presentation/theme/app_theme.dart';
 import 'package:footpath_cebu/presentation/widgets/responsive_content.dart';
 import 'package:footpath_cebu/domain/entities/development_assessment.dart';
 import 'package:footpath_cebu/domain/entities/player.dart';
@@ -518,9 +519,9 @@ class _IndicatorRating extends StatelessWidget {
               'Previous $previous${delta == null ? '' : ' · ${delta >= 0 ? '+' : ''}$delta'}',
               style: TextStyle(
                 color: delta == null || delta == 0
-                    ? Colors.blueGrey
+                    ? AppColors.muted
                     : delta > 0
-                    ? Colors.green.shade700
+                    ? AppColors.teal
                     : Theme.of(context).colorScheme.error,
                 fontWeight: FontWeight.w700,
               ),

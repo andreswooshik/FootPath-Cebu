@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:footpath_cebu/presentation/theme/app_theme.dart';
 import 'package:footpath_cebu/core/theme/app_motion.dart';
 
 /// A small dashboard metric card: an uppercase label, a large coloured value,
@@ -39,7 +40,7 @@ class StatTile extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Icon(icon, size: 16, color: Colors.grey.shade600),
+                    Icon(icon, size: 16, color: AppColors.muted),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
@@ -48,7 +49,7 @@ class StatTile extends StatelessWidget {
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.5,
-                          color: Colors.grey.shade600,
+                          color: AppColors.muted,
                         ),
                       ),
                     ),

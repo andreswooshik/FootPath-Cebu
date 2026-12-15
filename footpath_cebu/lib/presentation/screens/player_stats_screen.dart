@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 
+import 'package:footpath_cebu/presentation/theme/app_theme.dart';
+import 'package:footpath_cebu/presentation/widgets/responsive_content.dart';
 import 'package:footpath_cebu/core/utils/date_format.dart';
 import 'package:footpath_cebu/domain/entities/player_stats.dart';
 import 'package:footpath_cebu/presentation/providers/error_text.dart';
@@ -26,19 +28,24 @@ class PlayerStatsScreen extends ConsumerWidget {
     final stats = ref.watch(playerStatsProvider(playerId));
     return Scaffold(
       appBar: AppBar(title: Text('$playerName · Player Stats')),
-      body: stats.when(
-        loading: () => const DashboardLoadingState(),
-        error: (error, _) => DashboardErrorState(
-          message: friendlyErrorMessage(error, 'Could not load Player Stats.'),
-          onRetry: () => ref.invalidate(playerStatsProvider(playerId)),
-        ),
-        data: (data) => _PlayerStatsContent(
-          stats: data,
-          playerId: playerId,
-          playerName: playerName,
-          canAssess: canAssess,
-        ),
-      ),
+      body: stats
+          .when(
+            loading: () => const DashboardLoadingState(),
+            error: (error, _) => DashboardErrorState(
+              message: friendlyErrorMessage(
+                error,
+                'Could not load Player Stats.',
+              ),
+              onRetry: () => ref.invalidate(playerStatsProvider(playerId)),
+            ),
+            data: (data) => _PlayerStatsContent(
+              stats: data,
+              playerId: playerId,
+              playerName: playerName,
+              canAssess: canAssess,
+            ),
+          )
+          .inReadingColumn(),
     );
   }
 }
@@ -437,7 +444,7 @@ class _PlayerStatsAssessmentScreenState
             ),
           ],
         ),
-      ),
+      ).inActionBar(),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -627,7 +634,7 @@ class _PlayerStatsAssessmentScreenState
           ),
           const SizedBox(height: 24),
         ],
-      ),
+      ).inReadingColumn(),
     );
   }
 }
@@ -750,8 +757,8 @@ class _PreviewRow extends StatelessWidget {
     final color = delta == null || delta == 0
         ? Theme.of(context).colorScheme.onSurfaceVariant
         : delta > 0
-        ? Colors.green
-        : Colors.red;
+        ? AppColors.teal
+        : AppColors.danger;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
@@ -833,8 +840,8 @@ class _HistoryCard extends StatelessWidget {
                 color: previous == null || overallDelta == 0
                     ? colors.onSurfaceVariant
                     : overallDelta! > 0
-                    ? Colors.green
-                    : Colors.red,
+                    ? AppColors.teal
+                    : AppColors.danger,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -862,8 +869,8 @@ class _DeltaText extends StatelessWidget {
     final color = delta == null || delta == 0
         ? Theme.of(context).colorScheme.onSurfaceVariant
         : delta > 0
-        ? Colors.green
-        : Colors.red;
+        ? AppColors.teal
+        : AppColors.danger;
     return Text(
       '$label ${previous == null ? current : '$previous → $current'}'
       '${delta == null
@@ -905,7 +912,7 @@ class _TrendPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (values.length < 2) return;
     final paint = Paint()
-      ..color = Colors.green
+      ..color = AppColors.teal
       ..strokeWidth = 3
       ..style = PaintingStyle.stroke;
     final path = Path();

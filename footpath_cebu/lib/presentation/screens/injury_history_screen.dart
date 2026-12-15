@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:footpath_cebu/presentation/widgets/responsive_content.dart';
 import 'package:footpath_cebu/core/theme/app_motion.dart';
 import 'package:footpath_cebu/core/utils/date_format.dart';
 import 'package:footpath_cebu/domain/entities/injury_record.dart';
@@ -109,65 +110,69 @@ class InjuryHistoryScreen extends ConsumerWidget {
     final injuries = ref.watch(injuriesProvider(playerId));
     return Scaffold(
       appBar: AppBar(title: Text('Injuries - $playerName')),
-      body: injuries.when(
-        loading: () => const DashboardLoadingState(),
-        error: (error, _) => DashboardErrorState(
-          message: friendlyErrorMessage(
-            error,
-            'Something went wrong loading injuries.',
-          ),
-          onRetry: () => ref.invalidate(injuriesProvider(playerId)),
-        ),
-        data: (records) => RefreshIndicator(
-          onRefresh: () => ref.refresh(injuriesProvider(playerId).future),
-          child: records.isEmpty
-              ? ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.all(32),
-                  children: [
-                    const SizedBox(height: 72),
-                    Text(
-                      readOnly
-                          ? 'No injuries on record.'
-                          : 'No injury reports. Tap "Report Injury" to submit one.',
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                )
-              : ListView.separated(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-                  itemCount: records.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 8),
-                  itemBuilder: (context, index) {
-                    final record = records[index];
-                    return Card(
-                      child: ListTile(
-                        title: Text(record.description),
-                        subtitle: Text(_subtitle(record)),
-                        trailing: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            InjuryStatusChip(status: record.status),
-                            Text(
-                              record.reviewStatus.label,
-                              style: Theme.of(context).textTheme.labelSmall,
-                            ),
-                          ],
+      body: injuries
+          .when(
+            loading: () => const DashboardLoadingState(),
+            error: (error, _) => DashboardErrorState(
+              message: friendlyErrorMessage(
+                error,
+                'Something went wrong loading injuries.',
+              ),
+              onRetry: () => ref.invalidate(injuriesProvider(playerId)),
+            ),
+            data: (records) => RefreshIndicator(
+              onRefresh: () => ref.refresh(injuriesProvider(playerId).future),
+              child: records.isEmpty
+                  ? ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.all(32),
+                      children: [
+                        const SizedBox(height: 72),
+                        Text(
+                          readOnly
+                              ? 'No injuries on record.'
+                              : 'No injury reports. Tap "Report Injury" to submit one.',
+                          textAlign: TextAlign.center,
                         ),
-                        onTap: readOnly
-                            ? null
-                            : () => _openRecord(context, record),
-                      ),
-                    ).animateListItem(
-                      key: ValueKey(record.id ?? '${record.occurredOn}-$index'),
-                      index: index,
-                    );
-                  },
-                ),
-        ),
-      ),
+                      ],
+                    )
+                  : ListView.separated(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+                      itemCount: records.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 8),
+                      itemBuilder: (context, index) {
+                        final record = records[index];
+                        return Card(
+                          child: ListTile(
+                            title: Text(record.description),
+                            subtitle: Text(_subtitle(record)),
+                            trailing: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                InjuryStatusChip(status: record.status),
+                                Text(
+                                  record.reviewStatus.label,
+                                  style: Theme.of(context).textTheme.labelSmall,
+                                ),
+                              ],
+                            ),
+                            onTap: readOnly
+                                ? null
+                                : () => _openRecord(context, record),
+                          ),
+                        ).animateListItem(
+                          key: ValueKey(
+                            record.id ?? '${record.occurredOn}-$index',
+                          ),
+                          index: index,
+                        );
+                      },
+                    ),
+            ),
+          )
+          .inReadingColumn(),
       floatingActionButton: readOnly
           ? null
           : FloatingActionButton.extended(

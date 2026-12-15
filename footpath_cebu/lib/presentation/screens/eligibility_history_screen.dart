@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:footpath_cebu/presentation/widgets/responsive_content.dart';
 import 'package:footpath_cebu/core/theme/app_motion.dart';
 import 'package:footpath_cebu/core/utils/date_format.dart';
 import 'package:footpath_cebu/domain/entities/eligibility_change.dart';
@@ -85,61 +86,64 @@ class EligibilityHistoryScreen extends ConsumerWidget {
             ),
         ],
       ),
-      body: historyAsync.when(
-        loading: () => const DashboardLoadingState(),
-        error: (e, _) => DashboardErrorState(
-          message: friendlyErrorMessage(
-            e,
-            'Something went wrong loading the eligibility history.',
-          ),
-          onRetry: () => ref.invalidate(eligibilityHistoryProvider(playerId)),
-        ),
-        data: (changes) {
-          final displayedStatus =
-              currentStatus ??
-              (changes.isNotEmpty ? changes.first.newStatus : null);
-          return RefreshIndicator(
-            onRefresh: () =>
-                ref.refresh(eligibilityHistoryProvider(playerId).future),
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                _CurrentEligibility(
-                  status: displayedStatus,
-                  canUpdate: canUpdate,
-                  isSaving: isSaving,
-                  onUpdate: () => _chooseStatus(context, ref),
-                ),
-                const SizedBox(height: 24),
-                Text(
-                  'Status history',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                if (changes.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 32),
-                    child: Text(
-                      'No status changes yet. The timeline fills in when an '
-                      'authorized club representative updates eligibility.',
-                      textAlign: TextAlign.center,
-                    ),
-                  )
-                else
-                  for (var index = 0; index < changes.length; index++) ...[
-                    if (index > 0) const SizedBox(height: 8),
-                    _ChangeCard(change: changes[index]).animateListItem(
-                      key: ValueKey('$playerId-$index'),
-                      index: index,
-                    ),
-                  ],
-              ],
+      body: historyAsync
+          .when(
+            loading: () => const DashboardLoadingState(),
+            error: (e, _) => DashboardErrorState(
+              message: friendlyErrorMessage(
+                e,
+                'Something went wrong loading the eligibility history.',
+              ),
+              onRetry: () =>
+                  ref.invalidate(eligibilityHistoryProvider(playerId)),
             ),
-          );
-        },
-      ),
+            data: (changes) {
+              final displayedStatus =
+                  currentStatus ??
+                  (changes.isNotEmpty ? changes.first.newStatus : null);
+              return RefreshIndicator(
+                onRefresh: () =>
+                    ref.refresh(eligibilityHistoryProvider(playerId).future),
+                child: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    _CurrentEligibility(
+                      status: displayedStatus,
+                      canUpdate: canUpdate,
+                      isSaving: isSaving,
+                      onUpdate: () => _chooseStatus(context, ref),
+                    ),
+                    const SizedBox(height: 24),
+                    Text(
+                      'Status history',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    if (changes.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 32),
+                        child: Text(
+                          'No status changes yet. The timeline fills in when an '
+                          'authorized club representative updates eligibility.',
+                          textAlign: TextAlign.center,
+                        ),
+                      )
+                    else
+                      for (var index = 0; index < changes.length; index++) ...[
+                        if (index > 0) const SizedBox(height: 8),
+                        _ChangeCard(change: changes[index]).animateListItem(
+                          key: ValueKey('$playerId-$index'),
+                          index: index,
+                        ),
+                      ],
+                  ],
+                ),
+              );
+            },
+          )
+          .inReadingColumn(),
     ).animateScreenEntrance();
   }
 }

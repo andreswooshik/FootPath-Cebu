@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:footpath_cebu/presentation/theme/app_theme.dart';
 import 'package:footpath_cebu/domain/entities/tournament_roster.dart';
 import 'package:footpath_cebu/domain/entities/tournament_schedule.dart';
 import 'package:footpath_cebu/domain/repositories/tournament_roster_repository.dart';
@@ -409,8 +410,8 @@ class _CandidateCard extends StatelessWidget {
               color: blocked
                   ? Theme.of(context).colorScheme.error
                   : warning
-                  ? Colors.orange.shade800
-                  : Colors.green.shade700,
+                  ? AppColors.warning
+                  : AppColors.teal,
             ),
             title: Text(candidate.playerName),
             subtitle: Text(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:footpath_cebu/presentation/widgets/responsive_content.dart';
 import 'package:footpath_cebu/presentation/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -405,7 +406,7 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
             ),
           ],
         ],
-      ),
+      ).inReadingColumn(),
     ).animateScreenEntrance();
   }
 }

@@ -178,7 +178,7 @@ class _EligibilityTile extends StatelessWidget {
           : 'N/A',
       color: player.academicEligibilityApplicable
           ? eligibilityColor(player.eligibility)
-          : Colors.grey,
+          : AppColors.muted,
       subtitle: player.academicEligibilityApplicable
           ? 'Tap for status history'
           : 'Available only to School clubs',

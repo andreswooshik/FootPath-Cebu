@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:footpath_cebu/presentation/widgets/responsive_content.dart';
 import 'package:footpath_cebu/core/theme/app_motion.dart';
 import 'package:footpath_cebu/domain/entities/age_tier.dart';
 import 'package:footpath_cebu/domain/entities/player_position.dart';
@@ -38,54 +39,58 @@ class CoachProgressScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: progress.when(
-        loading: () => const DashboardLoadingState(),
-        error: (e, _) => DashboardErrorState(
-          message: friendlyErrorMessage(
-            e,
-            'Something went wrong loading squad progress.',
-          ),
-          onRetry: () => ref.invalidate(squadProgressProvider),
-        ),
-        data: (players) => RefreshIndicator(
-          onRefresh: () => ref.refresh(squadProgressProvider.future),
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              Text(
-                'Squad Progress',
-                style: Theme.of(context).textTheme.headlineSmall,
+      body: progress
+          .when(
+            loading: () => const DashboardLoadingState(),
+            error: (e, _) => DashboardErrorState(
+              message: friendlyErrorMessage(
+                e,
+                'Something went wrong loading squad progress.',
               ),
-              const SizedBox(height: 2),
-              Text(
-                'Attendance and training effort across the squad.',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-              const SizedBox(height: 12),
-              _SquadSummary(players: players),
-              const SizedBox(height: 8),
-              if (players.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.only(top: 32),
-                  child: Center(child: Text('No players in your squad yet.')),
-                )
-              else
-                for (var i = 0; i < players.length; i++)
-                  _PlayerProgressCard(
-                    progress: players[i],
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => PlayerGrowthScreen(
-                          playerId: players[i].id,
-                          playerName: players[i].name,
-                        ),
+              onRetry: () => ref.invalidate(squadProgressProvider),
+            ),
+            data: (players) => RefreshIndicator(
+              onRefresh: () => ref.refresh(squadProgressProvider.future),
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  Text(
+                    'Squad Progress',
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Attendance and training effort across the squad.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 12),
+                  _SquadSummary(players: players),
+                  const SizedBox(height: 8),
+                  if (players.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 32),
+                      child: Center(
+                        child: Text('No players in your squad yet.'),
                       ),
-                    ),
-                  ).animateListItem(key: ValueKey(players[i].id), index: i),
-            ],
-          ),
-        ),
-      ),
+                    )
+                  else
+                    for (var i = 0; i < players.length; i++)
+                      _PlayerProgressCard(
+                        progress: players[i],
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => PlayerGrowthScreen(
+                              playerId: players[i].id,
+                              playerName: players[i].name,
+                            ),
+                          ),
+                        ),
+                      ).animateListItem(key: ValueKey(players[i].id), index: i),
+                ],
+              ),
+            ),
+          )
+          .inReadingColumn(),
     ).animateScreenEntrance();
   }
 }

@@ -130,9 +130,15 @@ void main() {
     await tester.pumpAndSettle();
 
     final tabBar = tester.widget<TabBar>(find.byType(TabBar));
-    expect(tabBar.labelColor, Colors.black);
-    expect(tabBar.unselectedLabelColor, Colors.black87);
-    expect(tabBar.indicatorColor, Colors.black);
+    expect(tabBar.labelColor, AppColors.teal);
+    expect(tabBar.unselectedLabelColor, AppColors.muted);
+    expect(tabBar.indicatorColor, AppColors.teal);
+    for (final color in [tabBar.labelColor!, tabBar.unselectedLabelColor!]) {
+      expect(
+        1.05 / (color.computeLuminance() + 0.05),
+        greaterThanOrEqualTo(4.5),
+      );
+    }
     expect(find.text('Matches'), findsOneWidget);
     expect(find.text('Training Feedback'), findsOneWidget);
     expect(find.text('Growth'), findsOneWidget);
