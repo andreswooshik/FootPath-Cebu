@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:footpath_cebu/domain/entities/attendance.dart';
+import 'package:footpath_cebu/presentation/widgets/app_status_chip.dart';
 
 /// A colour-coded chip for a single [AttendanceStatus] value.
 class AttendanceStatusChip extends StatelessWidget {
@@ -10,19 +11,15 @@ class AttendanceStatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (color, icon) = switch (status) {
-      AttendanceStatus.present => (Colors.green, Icons.check_circle_outline),
-      AttendanceStatus.absent => (Colors.red, Icons.cancel_outlined),
-      AttendanceStatus.excused => (Colors.blueGrey, Icons.info_outline),
+    final (tone, icon) = switch (status) {
+      AttendanceStatus.present => (
+        AppStatusTone.success,
+        Icons.check_circle_outline,
+      ),
+      AttendanceStatus.absent => (AppStatusTone.danger, Icons.cancel_outlined),
+      AttendanceStatus.excused => (AppStatusTone.info, Icons.info_outline),
     };
 
-    return Chip(
-      avatar: Icon(icon, color: color, size: 18),
-      label: Text(status.label),
-      labelStyle: TextStyle(color: color, fontWeight: FontWeight.w600),
-      backgroundColor: color.withValues(alpha: 0.12),
-      side: BorderSide(color: color),
-      visualDensity: VisualDensity.compact,
-    );
+    return AppStatusChip(label: status.label, tone: tone, icon: icon);
   }
 }

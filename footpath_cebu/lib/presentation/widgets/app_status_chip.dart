@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:footpath_cebu/presentation/theme/app_theme.dart';
+
 enum AppStatusTone { info, pending, success, warning, danger, neutral }
 
 /// Shared semantic status treatment. The label and optional icon ensure that
@@ -20,26 +22,13 @@ class AppStatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final (foreground, background) = switch (tone) {
-      AppStatusTone.info => (scheme.primary, scheme.primaryContainer),
-      AppStatusTone.pending => (
-        scheme.onTertiaryContainer,
-        scheme.tertiaryContainer,
-      ),
-      AppStatusTone.success => (
-        scheme.onPrimaryContainer,
-        scheme.primaryContainer,
-      ),
-      AppStatusTone.warning => (
-        scheme.onSecondaryContainer,
-        scheme.secondaryContainer,
-      ),
-      AppStatusTone.danger => (scheme.error, scheme.errorContainer),
-      AppStatusTone.neutral => (
-        scheme.onSurfaceVariant,
-        scheme.surfaceContainerHighest,
-      ),
+      AppStatusTone.info => (AppColors.info, const Color(0xFFE8F3FF)),
+      AppStatusTone.pending => (AppColors.warning, const Color(0xFFFFF4D5)),
+      AppStatusTone.success => (AppColors.tealDark, AppColors.tealLight),
+      AppStatusTone.warning => (AppColors.coral, AppColors.coralLight),
+      AppStatusTone.danger => (AppColors.danger, const Color(0xFFFFEAED)),
+      AppStatusTone.neutral => (AppColors.muted, AppColors.canvas),
     };
 
     return Chip(
@@ -47,7 +36,7 @@ class AppStatusChip extends StatelessWidget {
       label: Text(label),
       labelStyle: TextStyle(color: foreground, fontWeight: FontWeight.w600),
       backgroundColor: background,
-      side: BorderSide(color: foreground.withValues(alpha: 0.45)),
+      side: BorderSide(color: foreground.withValues(alpha: 0.18)),
       visualDensity: compact ? VisualDensity.compact : null,
     );
   }
