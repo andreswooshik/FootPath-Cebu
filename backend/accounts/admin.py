@@ -40,6 +40,7 @@ from .services import (
     set_coordinator_firebase_disabled,
     set_firebase_password,
 )
+from .validators import sanitized_coach_license, validate_coach_license_upload
 
 logger = logging.getLogger(__name__)
 
@@ -251,6 +252,13 @@ class ClubAdminForm(forms.ModelForm):
             self.fields['coordinator_password1'].widget.attrs['data-password-check-url'] = reverse(
                 'admin:accounts_club_password_check'
             )
+
+    def clean_coach_license(self):
+        upload = self.cleaned_data.get('coach_license')
+        if not upload or getattr(upload, '_committed', False):
+            return upload
+        validate_coach_license_upload(upload)
+        return sanitized_coach_license(upload)
 
     def clean_coordinator_email(self):
         """Checks and normalizes coordinator email for club admin."""
@@ -1028,10 +1036,7 @@ class ClubRegistrationEmailRecipientAdmin(admin.ModelAdmin):
     def _is_super_admin(request):
         user = request.user
         return (
-            user.is_authenticated
-            and user.is_active
-            and user.is_staff
-            and user.role == Roles.ADMIN
+            user.is_authenticated and user.is_active and user.is_staff and user.role == Roles.ADMIN
         )
 
     def has_module_permission(self, request):
