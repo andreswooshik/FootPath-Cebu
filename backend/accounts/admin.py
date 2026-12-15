@@ -1,5 +1,6 @@
 import json
 import logging
+from typing import Any, Protocol, cast
 
 from django import forms
 from django.contrib import admin, messages
@@ -42,6 +43,28 @@ from .services import (
 
 logger = logging.getLogger(__name__)
 
+
+class _ActionChoicesSuper(Protocol):
+    """The admin method supplied by the next class in the admin MRO."""
+
+    def get_action_choices(self, request: Any, default_choices: Any = None) -> Any: ...
+
+
+class _FormCleanSuper(Protocol):
+    """The form clean method supplied by the next class in the form MRO."""
+
+    def clean(self) -> dict[str, Any] | None: ...
+
+
+class _UserValidationForm(Protocol):
+    """ModelForm members used by the shared user validation mixin."""
+
+    cleaned_data: dict[str, Any]
+    instance: User
+
+    def add_error(self, field: str | None, error: Any) -> None: ...
+
+
 # This project authorizes by the custom User.role field (see accounts.permissions),
 # not Django's Groups/Permissions. Hide Groups so the admin isn't cluttered with an
 # unused system.
@@ -80,7 +103,8 @@ class BulkActionLabelMixin:
 
     def get_action_choices(self, request, default_choices=None):
         """Labels the empty admin action option as Bulk Actions."""
-        return super().get_action_choices(request, default_choices=[('', 'Bulk Actions')])
+        base = cast(_ActionChoicesSuper, super())
+        return base.get_action_choices(request, default_choices=[('', 'Bulk Actions')])
 
 
 class FootPathUserValidationMixin:
@@ -91,7 +115,9 @@ class FootPathUserValidationMixin:
 
         before accepting it.
         """
-        cleaned = super().clean()
+        form = cast(_UserValidationForm, self)
+        base = cast(_FormCleanSuper, super())
+        cleaned = base.clean() or form.cleaned_data
         role = cleaned.get('role')
         club = cleaned.get('club')
         if role == Roles.PLAYER:
@@ -100,13 +126,13 @@ class FootPathUserValidationMixin:
                 'profile is created atomically.'
             )
         if role != Roles.ADMIN and club is None:
-            self.add_error('club', 'Every club-member account needs a club.')
+            form.add_error('club', 'Every club-member account needs a club.')
         if role == Roles.COORDINATOR and club:
             existing = User.objects.filter(club=club, role=Roles.COORDINATOR)
-            if self.instance.pk:
-                existing = existing.exclude(pk=self.instance.pk)
+            if form.instance.pk:
+                existing = existing.exclude(pk=form.instance.pk)
             if existing.exists():
-                self.add_error('club', 'This club already has a coordinator.')
+                form.add_error('club', 'This club already has a coordinator.')
         return cleaned
 
 
@@ -325,7 +351,7 @@ class CustomUserAdmin(BulkActionLabelMixin, UserAdmin):
                         'The Firebase password could not be updated. No password was changed.',
                     )
                 else:
-                    change_message = self.construct_change_message(request, form, None)
+                    change_message = self.construct_change_message(request, form, ())
                     self.log_change(request, user, change_message)
                     self.message_user(
                         request,
@@ -714,7 +740,7 @@ class ClubAdmin(BulkActionLabelMixin, admin.ModelAdmin):
         ]
         return custom_urls + super().get_urls()
 
-    def get_fieldsets(self, request, obj=None):
+    def get_fieldsets(self, request, obj=None) -> Any:
         """Arranges the club fields shown by the admin change form."""
         club_fields = (
             'name',
@@ -783,7 +809,7 @@ class ClubAdmin(BulkActionLabelMixin, admin.ModelAdmin):
                 if rule_name is None:
                     continue
                 try:
-                    validator.validate(password, user=coordinator)
+                    cast(Any, validator).validate(password, user=coordinator)
                 except ValidationError:
                     rules[rule_name] = False
                 else:
@@ -825,6 +851,8 @@ class ClubAdmin(BulkActionLabelMixin, admin.ModelAdmin):
         approved = 0
         for club_id in queryset.values_list('pk', flat=True):
             identity_updated = False
+            coordinator: User | None = None
+            was_disabled = False
             try:
                 with transaction.atomic():
                     club = Club.objects.select_for_update().get(pk=club_id)
@@ -855,7 +883,7 @@ class ClubAdmin(BulkActionLabelMixin, admin.ModelAdmin):
                     coordinator.save(update_fields=['is_active'])
             except Exception:
                 logger.exception('Club application approval failed for club %s', club_id)
-                if identity_updated:
+                if identity_updated and coordinator is not None:
                     self._restore_coordinator_identity(coordinator, disabled=was_disabled)
                 self.message_user(
                     request,
@@ -882,6 +910,8 @@ class ClubAdmin(BulkActionLabelMixin, admin.ModelAdmin):
         disapproved = 0
         for club_id in queryset.values_list('pk', flat=True):
             identity_updated = False
+            coordinator: User | None = None
+            was_disabled = False
             try:
                 with transaction.atomic():
                     club = Club.objects.select_for_update().get(pk=club_id)
@@ -910,7 +940,7 @@ class ClubAdmin(BulkActionLabelMixin, admin.ModelAdmin):
                     coordinator.save(update_fields=['is_active'])
             except Exception:
                 logger.exception('Club application rejection failed for club %s', club_id)
-                if identity_updated:
+                if identity_updated and coordinator is not None:
                     self._restore_coordinator_identity(coordinator, disabled=was_disabled)
                 self.message_user(
                     request,

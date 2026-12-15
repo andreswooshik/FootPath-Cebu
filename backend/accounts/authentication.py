@@ -1,11 +1,10 @@
-from django.contrib.auth import get_user_model
+from typing import Any
+
 from firebase_admin import auth as firebase_auth
 from rest_framework import authentication, exceptions
 
 from .firebase import ensure_initialized
-from .models import Roles
-
-User = get_user_model()
+from .models import Roles, User
 
 
 class FirebaseAuthentication(authentication.BaseAuthentication):
@@ -17,7 +16,7 @@ class FirebaseAuthentication(authentication.BaseAuthentication):
     Admin-only, so an unknown UID means the user was never provisioned.
     """
 
-    def authenticate(self, request):
+    def authenticate(self, request) -> tuple[User, dict[str, Any]] | None:  # pyright: ignore[reportIncompatibleMethodOverride]
         """Verifies the Firebase bearer token, including revocation, and resolves an active local
 
         club account.
@@ -67,17 +66,23 @@ class FirebaseAuthentication(authentication.BaseAuthentication):
             raise exceptions.AuthenticationFailed(
                 'No account for this login. Contact an administrator.'
             )
-        if user.role != Roles.ADMIN and user.club_id is None:
-            raise exceptions.AuthenticationFailed(
-                'This account is not assigned to an academy club.'
-            )
-        if user.role != Roles.ADMIN and not user.club.is_active:
-            raise exceptions.AuthenticationFailed(
-                'This club is inactive. Contact the platform administrator.'
-            )
+        if user.role != Roles.ADMIN:
+            if user.club_id is None:
+                raise exceptions.AuthenticationFailed(
+                    'This account is not assigned to an academy club.'
+                )
+            club = user.club
+            if club is None:
+                raise exceptions.AuthenticationFailed(
+                    'This account is not assigned to an academy club.'
+                )
+            if not club.is_active:
+                raise exceptions.AuthenticationFailed(
+                    'This club is inactive. Contact the platform administrator.'
+                )
         return (user, decoded)
 
-    def authenticate_header(self, request):
+    def authenticate_header(self, request) -> str:  # pyright: ignore[reportIncompatibleMethodOverride]
         # Present a WWW-Authenticate challenge so unauthenticated requests
         # get 401 rather than 403.
         """Provides the Bearer challenge so unauthenticated API requests receive HTTP 401."""

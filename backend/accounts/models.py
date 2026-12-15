@@ -1,4 +1,5 @@
 import os
+from typing import TYPE_CHECKING
 from uuid import uuid4
 
 from django.conf import settings
@@ -8,6 +9,9 @@ from django.db import models
 
 from .storage import SupabaseCoachLicenseStorage
 from .validators import validate_coach_license_upload
+
+if TYPE_CHECKING:
+    from django.db.models.manager import RelatedManager
 
 
 class Roles(models.TextChoices):
@@ -50,6 +54,10 @@ class Club(models.Model):
     `player.user.club`. ADMIN / Django superusers have no club and are the only
     accounts that see across every club.
     """
+
+    if TYPE_CHECKING:
+        # Added dynamically by User.club's related_name at model setup time.
+        members: RelatedManager['User']
 
     name = models.CharField(max_length=120, unique=True)
     slug = models.SlugField(max_length=140, unique=True)
@@ -134,6 +142,12 @@ class ClubRegistrationEmailRecipient(models.Model):
 class User(AbstractUser):
     # Guardian and Coach names use the same normalized one-letter initial.
     # Blank preserves existing rows and legacy Player accounts.
+    if TYPE_CHECKING:
+        # Django creates these from the FK and choices declarations at runtime.
+        club_id: int | None
+
+        def get_role_display(self) -> str: ...
+
     middle_initial = models.CharField(
         max_length=1,
         blank=True,
@@ -256,6 +270,11 @@ class FirebaseProvisioningCleanup(models.Model):
 
 
 class GuardianLink(models.Model):
+    if TYPE_CHECKING:
+        # Django creates these raw FK id attributes from the fields below.
+        guardian_id: int
+        player_id: int
+
     guardian = models.ForeignKey(
         User,
         related_name='guardian_links',
@@ -283,18 +302,20 @@ class GuardianLink(models.Model):
                 errors['guardian'] = 'The guardian account must have the Guardian role.'
             elif not self.guardian.is_active:
                 errors['guardian'] = 'The guardian account must be active.'
-            if self.guardian.club_id is None:
+            guardian_club = self.guardian.club
+            if guardian_club is None:
                 errors['guardian'] = 'The guardian must belong to a club.'
-            elif not self.guardian.club.is_active:
+            elif not guardian_club.is_active:
                 errors['guardian'] = 'The guardian club must be active.'
         if self.player_id:
             if self.player.role != Roles.PLAYER:
                 errors['player'] = 'The player account must have the Player role.'
             elif not self.player.is_active:
                 errors['player'] = 'The player account must be active.'
-            if self.player.club_id is None:
+            player_club = self.player.club
+            if player_club is None:
                 errors['player'] = 'The player must belong to a club.'
-            elif not self.player.club.is_active:
+            elif not player_club.is_active:
                 errors['player'] = 'The player club must be active.'
         if self.guardian_id and self.player_id and self.guardian.club_id != self.player.club_id:
             errors['player'] = 'Guardian and player must belong to the same club.'
