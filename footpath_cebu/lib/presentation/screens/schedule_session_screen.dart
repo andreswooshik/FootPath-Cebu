@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:footpath_cebu/presentation/widgets/responsive_content.dart';
 import 'package:footpath_cebu/core/theme/app_motion.dart';
 import 'package:footpath_cebu/domain/entities/age_tier.dart';
 import 'package:footpath_cebu/domain/entities/training_session.dart';
@@ -599,7 +600,7 @@ class _ScheduleSessionScreenState extends ConsumerState<ScheduleSessionScreen> {
           ),
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
         ),
-      ),
+      ).inActionBar(),
     ).animateScreenEntrance();
   }
 }

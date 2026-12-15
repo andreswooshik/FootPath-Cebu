@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:footpath_cebu/presentation/widgets/responsive_content.dart';
 import 'package:footpath_cebu/presentation/widgets/attendance_sync_button.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -372,39 +373,42 @@ class _LogAttendanceScreenState extends ConsumerState<LogAttendanceScreen> {
             const AttendanceSyncButton(),
           ],
         ),
-        body: rosterAsync.when(
-          loading: () => const DashboardLoadingState(),
-          error: (e, _) => DashboardErrorState(
-            message: friendlyErrorMessage(
-              e,
-              'Something went wrong loading the roster.',
-            ),
-            onRetry: () => ref.invalidate(squadProvider),
-          ),
-          data: (roster) => existingAsync.when(
-            // Never display a blank roll call before saved marks arrive. That
-            // looks like attendance was not logged and exposes an incorrect
-            // draft for a few seconds.
-            loading: () => const DashboardLoadingState(),
-            error: (e, _) => DashboardErrorState(
-              message: friendlyErrorMessage(
-                e,
-                'Could not load the saved attendance for this session.',
+        body: rosterAsync
+            .when(
+              loading: () => const DashboardLoadingState(),
+              error: (e, _) => DashboardErrorState(
+                message: friendlyErrorMessage(
+                  e,
+                  'Something went wrong loading the roster.',
+                ),
+                onRetry: () => ref.invalidate(squadProvider),
               ),
-              onRetry: () =>
-                  ref.invalidate(sessionAttendanceProvider(widget.session.id)),
-            ),
-            data: (existing) {
-              _seedOnce(roster, existing);
-              return _Body(
-                session: widget.session,
-                roster: roster,
-                state: this,
-                readOnly: _readOnly,
-              );
-            },
-          ),
-        ),
+              data: (roster) => existingAsync.when(
+                // Never display a blank roll call before saved marks arrive. That
+                // looks like attendance was not logged and exposes an incorrect
+                // draft for a few seconds.
+                loading: () => const DashboardLoadingState(),
+                error: (e, _) => DashboardErrorState(
+                  message: friendlyErrorMessage(
+                    e,
+                    'Could not load the saved attendance for this session.',
+                  ),
+                  onRetry: () => ref.invalidate(
+                    sessionAttendanceProvider(widget.session.id),
+                  ),
+                ),
+                data: (existing) {
+                  _seedOnce(roster, existing);
+                  return _Body(
+                    session: widget.session,
+                    roster: roster,
+                    state: this,
+                    readOnly: _readOnly,
+                  );
+                },
+              ),
+            )
+            .inReadingColumn(),
         bottomNavigationBar: rosterAsync.maybeWhen(
           data: (roster) => existingAsync.maybeWhen(
             data: (existing) {
@@ -418,7 +422,7 @@ class _LogAttendanceScreenState extends ConsumerState<LogAttendanceScreen> {
                 locked: widget.session.isAttendanceLocked,
                 hasSavedAttendance: _hasSavedAttendance,
                 onFinalize: () => _finalize(roster),
-              );
+              ).inActionBar();
             },
             orElse: () => null,
           ),
