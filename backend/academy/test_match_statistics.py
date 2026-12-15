@@ -371,6 +371,32 @@ class MatchPerformanceApiTests(APITestCase):
         self.assertEqual(coach_row['performance']['coachRating'], 8.5)
         self.assertEqual(coach_row['performance']['notes'], 'Private Coach evaluation.')
 
+    def test_history_query_count_is_independent_of_appearance_count(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        self.client.force_authenticate(self.player_a)
+        url = reverse('player-match-statistics', args=[self.player_a.id])
+        counts = []
+        for index in range(5):
+            if index:
+                self.match_a.pk = None
+                self.match_a.played_on -= timedelta(days=1)
+                self.match_a.save()
+            PlayerMatchPerformance.objects.create(
+                match=self.match_a,
+                player=self.player_a,
+                position='CM',
+                minutes_played=25,
+                recorded_by=self.coordinator_a,
+            )
+            if index in (0, 4):
+                with CaptureQueriesContext(connection) as queries:
+                    result = self.client.get(url)
+                self.assertEqual(len(result.data['performances']), index + 1)
+                counts.append(len(queries))
+        self.assertEqual(*counts)
+
     def test_unrated_appearance_counts_but_average_ignores_it(self):
         PlayerMatchPerformance.objects.create(
             match=self.match_a,

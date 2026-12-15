@@ -77,6 +77,7 @@ class PlayerMatchStatisticsView(APIView):
         rows = PlayerMatchPerformance.objects.select_related(
             'match',
             'match__club',
+            'match__source_fixture__age_bracket',
             'player',
         ).filter(player=player)
         from_text = request.query_params.get('from')

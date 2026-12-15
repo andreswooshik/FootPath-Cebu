@@ -164,6 +164,7 @@ class MatchPerformanceListView(APIView):
             'match',
             'player',
             'match__club',
+            'match__source_fixture__age_bracket',
         ).filter(match=match)
         return Response(
             PlayerMatchPerformanceSerializer(
@@ -209,6 +210,7 @@ class MatchRosterView(APIView):
                 'match',
                 'player',
                 'match__club',
+                'match__source_fixture__age_bracket',
             ).filter(match=match)
         }
         squad_entries = {}
