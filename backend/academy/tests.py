@@ -1725,6 +1725,8 @@ class InjuryRecordTests(APITestCase):
                 'reviewedAt',
                 'archivedAt',
                 'pendingStatusUpdate',
+                'attachmentType',
+                'canManageAttachment',
                 'canEditPending',
                 'canReview',
                 'canEditConfirmed',

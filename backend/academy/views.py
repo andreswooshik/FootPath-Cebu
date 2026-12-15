@@ -17,6 +17,7 @@ from academy.view_disputes import (
 )
 from academy.view_injuries import (
     InjuryArchiveView,
+    InjuryAttachmentView,
     InjuryReportablePlayersView,
     InjuryReviewView,
     InjuryStatusUpdateListCreateView,
@@ -113,6 +114,7 @@ __all__ = [
     'EligibilityUpdateView',
     'FootballMatchDetailView',
     'FootballMatchListCreateView',
+    'InjuryAttachmentView',
     'InjuryArchiveView',
     'InjuryReportablePlayersView',
     'InjuryReviewView',

@@ -9,6 +9,7 @@ from academy.model_operations import (
     DisputeCategory,
     DisputeResponse,
     DisputeStatus,
+    InjuryAttachment,
     InjuryRecord,
     InjuryReportStatus,
     InjuryStatus,
@@ -26,6 +27,9 @@ from accounts.models import (
     User,
 )
 from accounts.registration_serializers import normalize_middle_initial
+from config.upload_security import read_limited_upload, sanitize_document
+
+INJURY_ATTACHMENT_TYPES = {'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png'}
 
 
 class InjuryStatusUpdateRequestSerializer(serializers.ModelSerializer):
@@ -147,6 +151,12 @@ class InjuryRecordSerializer(serializers.ModelSerializer):
     reviewedAt = serializers.DateTimeField(source='reviewed_at', read_only=True)
     archivedAt = serializers.DateTimeField(source='archived_at', read_only=True)
     pendingStatusUpdate = serializers.SerializerMethodField()
+    attachment = serializers.FileField(write_only=True, required=False)
+    removeAttachment = serializers.BooleanField(write_only=True, required=False)
+    attachmentType = serializers.CharField(
+        source='attachment.content_type', read_only=True, allow_null=True
+    )
+    canManageAttachment = serializers.SerializerMethodField()
     canEditPending = serializers.SerializerMethodField()
     canReview = serializers.SerializerMethodField()
     canEditConfirmed = serializers.SerializerMethodField()
@@ -174,6 +184,10 @@ class InjuryRecordSerializer(serializers.ModelSerializer):
             'reviewedAt',
             'archivedAt',
             'pendingStatusUpdate',
+            'attachment',
+            'removeAttachment',
+            'attachmentType',
+            'canManageAttachment',
             'canEditPending',
             'canReview',
             'canEditConfirmed',
@@ -216,6 +230,33 @@ class InjuryRecordSerializer(serializers.ModelSerializer):
             None,
         )
         return InjuryStatusUpdateRequestSerializer(pending).data if pending else None
+
+    def get_canManageAttachment(self, obj):
+        viewer = self._viewer()
+        return bool(
+            viewer
+            and obj.review_status == InjuryReportStatus.PENDING
+            and obj.reported_by_id == viewer.id
+        )
+
+    def _save_attachment(self, record, attachment, remove):
+        if remove:
+            InjuryAttachment.objects.filter(report=record).delete()
+            record.attachment = None
+        elif attachment:
+            content_type, content = attachment
+            InjuryAttachment(report=record, content_type=content_type, content=content).save()
+        return record
+
+    def create(self, validated_data):
+        attachment = validated_data.pop('attachment', None)
+        validated_data.pop('removeAttachment', None)
+        return self._save_attachment(super().create(validated_data), attachment, False)
+
+    def update(self, instance, validated_data):
+        attachment = validated_data.pop('attachment', None)
+        remove = validated_data.pop('removeAttachment', False)
+        return self._save_attachment(super().update(instance, validated_data), attachment, remove)
 
     def get_canEditPending(self, obj):
         """Computes the can edit pending field for the injury record response."""
@@ -291,6 +332,26 @@ class InjuryRecordSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 {'resolvedOn': 'Only a recovered injury can have a recovery date.'}
             )
+        upload = attrs.get('attachment')
+        remove = attrs.get('removeAttachment')
+        if (upload or remove) and self.instance and not self.get_canManageAttachment(self.instance):
+            raise serializers.ValidationError(
+                {'attachment': 'Only the reporter can change a pending report attachment.'}
+            )
+        if remove and (upload or not self.instance):
+            raise serializers.ValidationError(
+                {'attachment': 'Choose either replacement or removal.'}
+            )
+        if upload:
+            content_type = upload.content_type
+            if content_type not in INJURY_ATTACHMENT_TYPES:
+                raise serializers.ValidationError({'attachment': 'Choose a PDF, JPG or PNG file.'})
+            try:
+                raw = read_limited_upload(upload)
+                clean = sanitize_document(raw, content_type)
+            except ValueError as exc:
+                raise serializers.ValidationError({'attachment': str(exc)}) from exc
+            attrs['attachment'] = (content_type, clean)
         return attrs
 
 

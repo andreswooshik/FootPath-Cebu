@@ -216,6 +216,11 @@ urlpatterns = [
         name='injury-detail',
     ),
     path(
+        'injuries/<int:pk>/attachment/',
+        views.InjuryAttachmentView.as_view(),
+        name='injury-attachment',
+    ),
+    path(
         'injuries/<int:pk>/review/',
         views.InjuryReviewView.as_view(),
         name='injury-review',
