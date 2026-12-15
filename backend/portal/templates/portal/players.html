@@ -93,13 +93,14 @@
           <form method="post" action="{% url 'portal:player-photo' profile.user_id %}" enctype="multipart/form-data" class="flex min-w-[18rem] items-center gap-2">
             {% csrf_token %}
             <label class="sr-only" for="photo-{{ profile.user_id }}">Photo for {{ profile.user.get_full_name|default:profile.user.email }}</label>
-            <input id="photo-{{ profile.user_id }}" type="file" name="photo" accept="image/jpeg,image/png,image/webp" required
-                   title="Choose a photo (JPG, PNG or WebP, max 10 MB)"
+            <input id="photo-{{ profile.user_id }}" type="file" name="photo" aria-describedby="photo-limit-{{ profile.user_id }}" accept="image/jpeg,image/png,image/webp" required
+                   title="Choose a photo (JPG, PNG or WebP, max 50 MB)"
                    class="min-w-0 flex-1 text-xs text-gray-600">
             <button type="submit" class="portal-button-secondary portal-button-compact">
               {% if profile.photo_path %}Replace{% else %}Upload{% endif %}
             </button>
           </form>
+          <p id="photo-limit-{{ profile.user_id }}" class="mt-1 text-xs text-gray-500">JPG, PNG or WebP, max 50 MB.</p>
         </td>
         <td class="px-6 py-4 text-sm">
           <form method="post"

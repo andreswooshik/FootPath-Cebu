@@ -179,44 +179,22 @@ class MobileClubRegistrationApiTests(TestCase):
         self.assertTrue(club.is_school_affiliated)
         self.assertEqual(club.school_name, 'Cebu High School')
 
-    def test_mobile_limit_is_50_mb_while_portal_limit_stays_5_mb(self):
-        between_limits = _license()
-        between_limits.size = COACH_LICENSE_MAX_BYTES + 1
-        web_form = CoordinatorSignupForm(
-            data={
-                key: value for key, value in _application_data().items() if key != 'coach_license'
-            },
-            files={'coach_license': between_limits},
-        )
-        self.assertFalse(web_form.is_valid())
-        self.assertIn('5 MB', web_form.errors['coach_license'][0])
-
-        mobile_file = _license()
-        mobile_file.size = COACH_LICENSE_MAX_BYTES + 1
-        mobile_form = CoordinatorSignupForm(
-            data={
-                key: value for key, value in _application_data().items() if key != 'coach_license'
-            },
-            files={'coach_license': mobile_file},
-            coach_license_max_bytes=MOBILE_COACH_LICENSE_MAX_BYTES,
-        )
-        self.assertTrue(mobile_form.is_valid(), mobile_form.errors.as_text())
-        self.assertEqual(
-            mobile_form.fields['coach_license'].help_text,
-            'JPG, PNG or PDF, max 50 MB.',
-        )
-
-        too_large = _license()
-        too_large.size = MOBILE_COACH_LICENSE_MAX_BYTES + 1
-        oversized_form = CoordinatorSignupForm(
-            data={
-                key: value for key, value in _application_data().items() if key != 'coach_license'
-            },
-            files={'coach_license': too_large},
-            coach_license_max_bytes=MOBILE_COACH_LICENSE_MAX_BYTES,
-        )
-        self.assertFalse(oversized_form.is_valid())
-        self.assertIn('50 MB', oversized_form.errors['coach_license'][0])
+    def test_coach_license_limit_is_50_mb_on_mobile_and_web(self):
+        self.assertEqual(COACH_LICENSE_MAX_BYTES, 50 * 1024 * 1024)
+        self.assertEqual(MOBILE_COACH_LICENSE_MAX_BYTES, COACH_LICENSE_MAX_BYTES)
+        data = {key: value for key, value in _application_data().items() if key != 'coach_license'}
+        for options in ({}, {'coach_license_max_bytes': MOBILE_COACH_LICENSE_MAX_BYTES}):
+            with self.subTest(options=options):
+                upload = _license()
+                upload.size = COACH_LICENSE_MAX_BYTES
+                form = CoordinatorSignupForm(data=data, files={'coach_license': upload}, **options)
+                self.assertTrue(form.is_valid(), form.errors.as_text())
+                self.assertIn('50 MB', form.fields['coach_license'].help_text)
+                upload = _license()
+                upload.size = COACH_LICENSE_MAX_BYTES + 1
+                form = CoordinatorSignupForm(data=data, files={'coach_license': upload}, **options)
+                self.assertFalse(form.is_valid())
+                self.assertIn('50 MB', form.errors['coach_license'][0])
 
     def test_unsupported_license_type_returns_field_error(self):
         response = self.client.post(

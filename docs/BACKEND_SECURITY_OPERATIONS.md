@@ -32,7 +32,7 @@ are consistent across Gunicorn workers.
 
 ## Uploads
 
-All photos, tournament documents, and coach licenses are capped at 5 MiB.
+All photos, tournament documents, coach licenses and injury attachments are capped at 50 MiB per file (52,428,800 bytes). Allow multipart overhead at the reverse proxy and configure each storage bucket to support this limit.
 Images are fully decoded and re-encoded without metadata; PDFs are parsed,
 rewritten, served as attachments, and rejected if encrypted or if they contain
 scripts, launch actions, forms, rich media, or embedded files.

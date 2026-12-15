@@ -58,7 +58,7 @@ class CoordinatorSignupForm(forms.Form):
     head_coach_name = forms.CharField(max_length=150, label='Head coach name')
     coach_license = forms.FileField(
         label='Coach license',
-        help_text='JPG, PNG or PDF, max 5 MB.',
+        help_text='JPG, PNG or PDF, max 50 MB.',
         validators=[validate_coach_license_upload],
     )
     cvfa_membership = forms.CharField(max_length=80, label='CVFA membership number')
@@ -259,6 +259,13 @@ class GuardianLinkForm(forms.Form):
         self.fields['players'].label_from_instance = _user_label
 
 
+def _validate_schedule_file(upload):
+    try:
+        validate_tournament_document(upload)
+    except ValueError as exc:
+        raise forms.ValidationError(str(exc)) from exc
+
+
 class TournamentScheduleForm(forms.Form):
     title = forms.CharField(
         max_length=120,
@@ -276,8 +283,8 @@ class TournamentScheduleForm(forms.Form):
     )
     document = forms.FileField(
         label='Official schedule document',
-        help_text='Optional. PDF, JPG, or PNG, up to 5 MB.',
-        validators=[validate_tournament_document],
+        help_text='Optional. PDF, JPG, or PNG, up to 50 MB.',
+        validators=[_validate_schedule_file],
         required=False,
     )
 
@@ -293,8 +300,8 @@ class TournamentScheduleForm(forms.Form):
 class TournamentDocumentForm(forms.Form):
     document = forms.FileField(
         label='Replacement schedule document',
-        help_text='PDF, JPG, or PNG, up to 5 MB.',
-        validators=[validate_tournament_document],
+        help_text='PDF, JPG, or PNG, up to 50 MB.',
+        validators=[_validate_schedule_file],
     )
 
 
