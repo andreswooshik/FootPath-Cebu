@@ -9,6 +9,7 @@ import 'package:footpath_cebu/presentation/screens/injury_history_screen.dart';
 import 'package:footpath_cebu/presentation/widgets/adaptive_form_modal.dart';
 import 'package:footpath_cebu/presentation/widgets/app_status_chip.dart';
 import 'package:footpath_cebu/presentation/widgets/dashboard_states.dart';
+import 'package:footpath_cebu/presentation/widgets/injury_attachment.dart';
 import 'package:footpath_cebu/presentation/widgets/injury_status_chip.dart';
 import 'package:footpath_cebu/presentation/widgets/responsive_content.dart';
 
@@ -270,6 +271,8 @@ class _CoordinatorInjuriesScreenState
                                   Text('Reported by ${record.reporterName}'),
                               ],
                             ),
+                            if (record.attachmentType != null)
+                              InjuryAttachmentAction(record: record),
                             if (record.notes?.isNotEmpty == true) ...[
                               const SizedBox(height: 10),
                               Text(record.notes!),

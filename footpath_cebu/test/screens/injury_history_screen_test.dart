@@ -1,16 +1,27 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:footpath_cebu/domain/entities/injury_record.dart';
 import 'package:footpath_cebu/presentation/screens/injury_history_screen.dart';
+import 'package:footpath_cebu/presentation/widgets/injury_attachment.dart';
 
 void main() {
   /// Repository providers default to the in-memory mocks in a test
   /// environment; the mock seeds two confirmed injuries for player p1.
-  Future<void> pump(WidgetTester tester, {bool readOnly = false}) async {
+  Future<void> pump(
+    WidgetTester tester, {
+    bool readOnly = false,
+    PickInjuryFile? picker,
+  }) async {
     await tester.binding.setSurfaceSize(const Size(520, 1600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       ProviderScope(
+        overrides: [
+          if (picker != null) pickInjuryFileProvider.overrideWithValue(picker),
+        ],
         child: MaterialApp(
           home: InjuryHistoryScreen(
             playerId: 'p1',
@@ -84,6 +95,63 @@ void main() {
     expect(find.text('Hamstring strain'), findsOneWidget);
     expect(find.text('Pending confirmation'), findsOneWidget);
   });
+
+  testWidgets(
+    'reports show the limit, support replacement and keep the selected PDF through review',
+    (tester) async {
+      var selections = 0;
+      await pump(
+        tester,
+        picker: ({required bool gallery}) async {
+          if (++selections == 1)
+            throw const FormatException('File must not exceed 50 MB.');
+          return InjuryUpload(
+            bytes: Uint8List(2048),
+            contentType: gallery ? 'image/jpeg' : 'application/pdf',
+            name: gallery ? 'ankle.jpg' : 'certificate.pdf',
+          );
+        },
+      );
+      Future<void> tap(String text) async {
+        final target = find.text(text);
+        await tester.ensureVisible(target);
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+
+      await tap('Report Injury');
+      await tap('Continue');
+      await tap('Continue');
+      expect(find.text('PDF, JPG or PNG, max 50 MB.'), findsOneWidget);
+      await tap('Attach file');
+      expect(find.text('File must not exceed 50 MB.'), findsOneWidget);
+      await tap('Photo library');
+      expect(find.textContaining('ankle.jpg'), findsOneWidget);
+      await tap('Remove file');
+      expect(find.textContaining('ankle.jpg'), findsNothing);
+      await tap('Photo library');
+      await tap('Replace file');
+      await tester.enterText(
+        find.widgetWithText(TextField, 'What happened? *'),
+        'Foot strain',
+      );
+      await tap('Continue');
+      expect(find.textContaining('certificate.pdf'), findsOneWidget);
+      expect(find.textContaining('2 KB'), findsOneWidget);
+      await tap('Submit report');
+      await tap('Save attached PDF');
+      expect(find.text('Save private PDF?'), findsOneWidget);
+      await tap('Cancel');
+      await tap('Foot strain');
+      await tap('Continue');
+      await tap('Continue');
+      await tap('Remove file');
+      await tap('Continue');
+      expect(find.text('Remove on save'), findsOneWidget);
+      await tap('Save changes');
+      expect(find.text('Save attached PDF'), findsNothing);
+    },
+  );
 
   testWidgets('an empty description blocks the save', (tester) async {
     await pump(tester);

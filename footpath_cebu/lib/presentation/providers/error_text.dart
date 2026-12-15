@@ -1,6 +1,7 @@
 import 'package:footpath_cebu/domain/repositories/attendance_repository.dart';
 import 'package:footpath_cebu/domain/repositories/auth_repository.dart';
 import 'package:footpath_cebu/domain/repositories/growth_repository.dart';
+import 'package:footpath_cebu/domain/repositories/injury_repository.dart';
 import 'package:footpath_cebu/domain/repositories/player_repository.dart';
 import 'package:footpath_cebu/domain/repositories/training_repository.dart';
 
@@ -15,5 +16,6 @@ String friendlyErrorMessage(Object? error, String fallback) => switch (error) {
   TrainingRepositoryException e => e.message,
   GrowthRepositoryException e => e.message,
   AuthException e => e.message,
+  InjuryRepositoryException e => e.message,
   _ => fallback,
 };
