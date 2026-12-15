@@ -42,6 +42,7 @@
   </div>
 </div>
 
+<p class="roster-count" role="status" data-filter-count="guardians-table"></p>
 <div class="responsive-table">
   <table id="guardians-table" class="portal-table">
     <caption>Guardians and linked players in {{ request.user.club.name }}</caption>
@@ -99,7 +100,7 @@
       {% endfor %}
     </tbody>
   </table>
-  <div class="portal-filter-empty" data-filter-empty="guardians-table" hidden>No guardians match that search.</div>
+  <div class="portal-filter-empty" role="status" data-filter-empty="guardians-table" hidden>No guardians match that search.</div>
 </div>
 {% else %}
 <div class="rounded-xl border border-gray-200 bg-white px-6 py-16 text-center text-gray-500">

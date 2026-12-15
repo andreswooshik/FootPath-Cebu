@@ -19,6 +19,7 @@
   </div>
 </div>
 
+<p class="roster-count" role="status" data-filter-count="coaches-table"></p>
 <div class="responsive-table">
   <table id="coaches-table" class="portal-table">
     <caption>Coaches in {{ request.user.club.name }}</caption>
@@ -56,7 +57,7 @@
       {% endfor %}
     </tbody>
   </table>
-  <div class="portal-filter-empty" data-filter-empty="coaches-table" hidden>No coaches match that search.</div>
+  <div class="portal-filter-empty" role="status" data-filter-empty="coaches-table" hidden>No coaches match that search.</div>
 </div>
 {% else %}
 <div class="rounded-xl border border-gray-200 bg-white px-6 py-16 text-center text-gray-500">

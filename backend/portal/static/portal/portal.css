@@ -249,6 +249,7 @@ label {
 
 .responsive-table {
   width: 100%;
+  container-type: inline-size;
   overflow-x: auto;
   overscroll-behavior-inline: contain;
   border: 1px solid var(--fp-line);
@@ -258,12 +259,12 @@ label {
 
 .portal-table {
   width: 100%;
-  min-width: 44rem;
+  min-width: 0;
   border-collapse: collapse;
 }
 
 .portal-table-wide {
-  min-width: 72rem;
+  min-width: 63rem;
 }
 
 .portal-table caption {
@@ -347,7 +348,7 @@ label {
 
 .account-tabs {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.75rem;
   margin-bottom: 1rem;
 }
@@ -513,9 +514,6 @@ label {
 }
 
 @media (min-width: 640px) {
-  .account-tabs {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
 
   .account-panel {
     padding: 2rem;
@@ -556,7 +554,7 @@ label {
 
 @media (min-width: 640px) {
   .portal-toolbar {
-    grid-template-columns: minmax(16rem, 1fr) repeat(2, minmax(10rem, 14rem));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
     align-items: end;
   }
 }
@@ -618,6 +616,7 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border-color: #af2337;
 .portal-pitch::after, .dashboard-stat-primary::after { border-width: 0 2px 0 0; height: 160%; }
 .dashboard-stat-primary .dashboard-stat-label, .dashboard-stat-primary .dashboard-stat-value { color: white; }
 .dashboard-stat-primary .dashboard-stat-link { color: var(--fp-lime); }
+.review-link { display: inline-flex; align-items: center; min-height: 44px; margin-block: -10px; }
 .dashboard-actions {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
@@ -627,7 +626,72 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border-color: #af2337;
 @media (max-width: 480px) {
   .dashboard-stat-card { padding: .8rem; }
   .dashboard-metrics { gap: .625rem; }
+  .account-tabs { gap: .375rem; }
+  .account-tabs [role="tab"] { text-align: center; min-height: 3rem; padding: .5rem .25rem; }
+  .account-tab-description { display: none; }
   input:not([type="checkbox"]), select, textarea { font-size: 1rem; }
+}
+
+#portal-sidebar { max-width: calc(100vw - 3rem); }
+[data-mobile-menu-overlay] { cursor: pointer; }
+[data-mobile-menu-overlay]::after {
+  content: "×";
+  position: absolute;
+  top: .75rem;
+  right: .125rem;
+  width: 2.75rem;
+  text-align: center;
+  font-size: 2rem;
+  color: white;
+}
+.portal-toolbar > * { min-width: 0; }
+.portal-workspace :is(input, select, textarea) { max-width: 100%; min-width: 0; }
+.portal-workspace .grid > * { min-width: 0; }
+.portal-workspace :is(input, select, textarea):focus-visible { outline-offset: 1px; }
+.portal-workspace :is(button, a, input, select, textarea) { scroll-margin-block: 5rem; }
+.portal-table [data-confirm] button { min-height: 2.75rem; }
+
+.portal-table :is(th, td) { padding-inline: 1rem; }
+.portal-table th { background: var(--fp-canvas); color: var(--fp-muted); }
+.portal-table tbody tr:focus-within { background: #eef9f3; }
+.portal-table td form { min-width: 0; }
+.portal-table input[type="file"] { padding: .5rem; }
+.roster-empty-icon { display: flex; justify-content: center; margin-bottom: 1rem; }
+.roster-empty-icon svg { width: 2.5rem; height: 2.5rem; }
+.roster-count:not(:empty) { color: var(--fp-muted); font-size: .875rem; margin: .75rem 0; }
+.roster-field { display: none; }
+/* Keep header associations in the DOM. Only switch after the visible labels
+   have been attached, so a no-script page keeps its regular table. */
+@container (max-width: 63rem) {
+  .roster-ready, .roster-ready tbody { display: block; min-width: 0; }
+  .roster-ready thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .roster-ready tr:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: .875rem 1rem;
+    padding: 1rem;
+    border-color: var(--fp-line);
+  }
+  .roster-ready td { padding: 0; min-width: 0; }
+  .roster-ready td:first-child { grid-column: 1 / -1; }
+  .roster-ready .roster-field {
+    display: block;
+    margin-bottom: .25rem;
+    font-size: .75rem;
+    font-weight: 600;
+    color: var(--fp-muted);
+  }
+  .roster-ready form { flex-wrap: wrap; }
+  .roster-ready input[type="file"] { flex-basis: 12rem; }
+  .roster-ready tr:last-child { border: 0; }
+  #players-table.roster-ready tr:not([hidden]) { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #players-table.roster-ready td:has(form) { grid-column: 1 / -1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
