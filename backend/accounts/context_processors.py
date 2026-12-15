@@ -17,11 +17,15 @@ def pending_club_registration_notice(request):
     ):
         return {}
 
-    pending_count = Club.objects.filter(
-        is_active=True,
-        members__role=Roles.COORDINATOR,
-        members__is_active=False,
-    ).distinct().count()
+    pending_count = (
+        Club.objects.filter(
+            is_active=True,
+            members__role=Roles.COORDINATOR,
+            members__is_active=False,
+        )
+        .distinct()
+        .count()
+    )
     return {
         'pending_club_registration_count': pending_count,
         'pending_club_registration_url': (

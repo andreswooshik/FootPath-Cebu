@@ -28,8 +28,7 @@ def email_club_registration_recipients(club, request):
         return False
     if not recipients:
         logger.warning(
-            'Club registration email skipped; no active recipients are configured '
-            '(club_id=%s).',
+            'Club registration email skipped; no active recipients are configured (club_id=%s).',
             club.pk,
         )
         return False
@@ -58,8 +57,7 @@ def email_club_registration_recipients(club, request):
 
     if sent != 1:
         logger.error(
-            'Email backend did not confirm club registration notification '
-            '(club_id=%s, sent=%s).',
+            'Email backend did not confirm club registration notification (club_id=%s, sent=%s).',
             club.pk,
             sent,
         )
