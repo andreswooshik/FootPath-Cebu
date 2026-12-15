@@ -687,6 +687,29 @@ class TournamentCoordinatorMobileApiTests(APITestCase):
             delete.assert_not_called()
         delete.assert_called_once_with('private/old.pdf')
 
+    def test_draft_detail_update_document_and_deletion(self):
+        from tempfile import TemporaryDirectory
+
+        schedule = self._create_draft()
+        url = reverse('tournament-schedule-detail', args=[schedule.id])
+        self.assertEqual(self.client.get(url).data['title'], schedule.title)
+        updated = self.client.patch(url, {'title': 'Revised Cup'}, format='json')
+        self.assertEqual(updated.data['title'], 'Revised Cup')
+        doc = reverse('tournament-schedule-document', args=[schedule.id])
+        with (
+            TemporaryDirectory() as temp,
+            override_settings(MEDIA_ROOT=temp),
+            patch.dict('os.environ', SUPABASE_URL='', SUPABASE_SERVICE_KEY=''),
+        ):
+            saved = self.client.post(doc, {'document': _pdf()}, format='multipart')
+            self.assertEqual(saved.status_code, 200, saved.data)
+            self.assertTrue(saved.data['hasDocument'])
+            with self.captureOnCommitCallbacks(execute=True):
+                self.assertEqual(self.client.delete(doc).status_code, 204)
+            self.assertFalse(self.client.get(url).data['hasDocument'])
+        self.assertEqual(self.client.delete(url).status_code, 204)
+        self.assertEqual(self.client.get(url).status_code, 404)
+
     def test_mobile_document_rejects_invalid_type_and_oversize(self):
         schedule = self._create_draft()
         url = reverse('tournament-schedule-document', args=[schedule.id])
