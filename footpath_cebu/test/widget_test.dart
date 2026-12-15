@@ -9,13 +9,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:footpath_cebu/presentation/screens/login_screen.dart';
+import 'package:footpath_cebu/presentation/theme/app_theme.dart';
 
 void main() {
   testWidgets('Login screen renders email/password fields and button', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
-      const ProviderScope(child: MaterialApp(home: LoginScreen())),
+      ProviderScope(
+        child: MaterialApp(theme: AppTheme.light(), home: const LoginScreen()),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -45,6 +48,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         child: MaterialApp(
+          theme: AppTheme.light(),
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(
               context,
@@ -61,4 +65,36 @@ void main() {
     expect(find.widgetWithText(FilledButton, 'Sign In'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'wide sign-in keeps reset guidance and password controls reachable',
+    (tester) async {
+      tester.view.physicalSize = const Size(1180, 740);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: const LoginScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.getSize(find.byType(TextField).first).width,
+        lessThanOrEqualTo(396),
+      );
+      await tester.tap(find.byTooltip('Show password'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(find.byType(TextField).last).obscureText,
+        isFalse,
+      );
+      await tester.tap(find.text('Forgot password?'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Enter your email'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
