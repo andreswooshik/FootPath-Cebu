@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'package:footpath_cebu/domain/entities/upload_limits.dart';
 import 'package:footpath_cebu/presentation/widgets/responsive_content.dart';
 import 'package:footpath_cebu/core/di/providers.dart';
 import 'package:footpath_cebu/core/theme/app_motion.dart';
@@ -224,6 +225,13 @@ class ProfileTabScreen extends ConsumerWidget {
                                           ? 'Uploading photo...'
                                           : 'Update profile photo',
                                     ),
+                                  ),
+                                  Text(
+                                    UploadLimits.photoHint,
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.bodySmall,
+                                    textAlign: TextAlign.center,
                                   ),
                                 ],
                                 const SizedBox(height: 12),

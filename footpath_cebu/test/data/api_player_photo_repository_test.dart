@@ -1,10 +1,13 @@
 import 'package:footpath_cebu/data/dto/player_dto.dart';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:footpath_cebu/data/network/authenticated_api_client.dart';
 import 'package:footpath_cebu/data/repositories/api_player_repository.dart';
 import 'package:footpath_cebu/domain/entities/player.dart';
+import 'package:footpath_cebu/domain/entities/club_registration.dart';
+import 'package:footpath_cebu/domain/usecases/upload_profile_photo.dart';
 import 'package:footpath_cebu/domain/repositories/player_repository.dart';
 import 'package:footpath_cebu/domain/usecases/upload_player_photo.dart';
 import 'package:http/http.dart' as http;
@@ -106,11 +109,14 @@ void main() {
   test('use case rejects oversized and unsupported files before upload', () {
     final writer = _RecordingWriter();
     final upload = UploadPlayerPhoto(writer);
+    expect(UploadPlayerPhoto.maxBytes, 50 * 1024 * 1024);
+    expect(UploadProfilePhoto.maxBytes, UploadPlayerPhoto.maxBytes);
+    expect(mobileCoachLicenseMaxBytes, UploadPlayerPhoto.maxBytes);
 
     expect(
       () => upload(
         '7',
-        bytes: List<int>.filled(UploadPlayerPhoto.maxBytes + 1, 0),
+        bytes: Uint8List(UploadPlayerPhoto.maxBytes + 1),
         filename: 'large.png',
         contentType: 'image/png',
       ),

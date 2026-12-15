@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:footpath_cebu/domain/entities/upload_limits.dart';
 import 'package:footpath_cebu/core/utils/date_format.dart';
 import 'package:footpath_cebu/domain/entities/age_tier.dart';
 import 'package:footpath_cebu/domain/entities/football_match.dart';
@@ -83,14 +84,18 @@ class _EditTournamentScreenState extends ConsumerState<EditTournamentScreen> {
       allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png'],
     );
     if (file == null || !mounted) return;
+    if (await file.length() > UploadLimits.bytes) {
+      if (mounted) setState(() => _formError = UploadLimits.tooLarge);
+      return;
+    }
     final bytes = await file.readAsBytes();
     if (!mounted) return;
     if (bytes.isEmpty) {
       setState(() => _formError = 'Could not read the selected document.');
       return;
     }
-    if (bytes.length > 5 * 1024 * 1024) {
-      setState(() => _formError = 'The document must be 5 MB or smaller.');
+    if (bytes.length > UploadLimits.bytes) {
+      setState(() => _formError = UploadLimits.tooLarge);
       return;
     }
     final extension = (file.extension ?? '').toLowerCase();
@@ -594,6 +599,11 @@ class _EditTournamentScreenState extends ConsumerState<EditTournamentScreen> {
         ),
       ),
       const SizedBox(height: 16),
+      Text(
+        UploadLimits.documentHint,
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
+      const SizedBox(height: 4),
       OutlinedButton.icon(
         onPressed: isSaving ? null : _pickDocument,
         icon: const Icon(Icons.upload_file_outlined),
@@ -845,6 +855,11 @@ class _EditTournamentScreenState extends ConsumerState<EditTournamentScreen> {
           label: const Text('Open Document'),
         ),
       const SizedBox(height: 12),
+      Text(
+        UploadLimits.documentHint,
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
+      const SizedBox(height: 4),
       OutlinedButton.icon(
         onPressed: isSaving ? null : _pickDocument,
         icon: const Icon(Icons.attach_file),

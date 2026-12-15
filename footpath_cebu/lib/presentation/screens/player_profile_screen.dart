@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:footpath_cebu/domain/entities/upload_limits.dart';
 import 'package:footpath_cebu/presentation/widgets/responsive_content.dart';
 import 'package:footpath_cebu/presentation/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -292,6 +293,11 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
                       : 'Update player photo',
                 ),
               ),
+            ),
+            Text(
+              UploadLimits.photoHint,
+              style: Theme.of(context).textTheme.bodySmall,
+              textAlign: TextAlign.center,
             ),
           ],
           const SizedBox(height: 16),

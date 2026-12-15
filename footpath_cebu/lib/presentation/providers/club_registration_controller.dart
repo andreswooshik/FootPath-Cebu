@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:footpath_cebu/domain/entities/upload_limits.dart';
 import 'package:footpath_cebu/core/di/club_registration_dependencies.dart';
 import 'package:footpath_cebu/domain/entities/club_registration.dart';
 import 'package:footpath_cebu/domain/repositories/club_registration_repository.dart';
@@ -88,7 +89,7 @@ class ClubRegistrationController extends Notifier<ClubRegistrationState> {
       return message;
     }
     if (bytes.length > mobileCoachLicenseMaxBytes) {
-      const message = 'File must not exceed 50 MB.';
+      const message = UploadLimits.tooLarge;
       state = state.copyWith(
         clearLicense: true,
         fieldErrors: {...state.fieldErrors, 'coach_license': message},
@@ -110,8 +111,9 @@ class ClubRegistrationController extends Notifier<ClubRegistrationState> {
   }
 
   /// Attaches an unreadable-file error to the coach license field.
-  void setFilePickerError() {
-    const message = 'The selected file could not be read.';
+  void setFilePickerError([
+    String message = 'The selected file could not be read.',
+  ]) {
     state = state.copyWith(
       fieldErrors: {...state.fieldErrors, 'coach_license': message},
     );

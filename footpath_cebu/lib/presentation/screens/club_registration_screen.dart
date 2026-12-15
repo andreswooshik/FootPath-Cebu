@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:footpath_cebu/domain/entities/upload_limits.dart';
 import 'package:footpath_cebu/presentation/providers/club_registration_controller.dart';
 import 'package:footpath_cebu/presentation/theme/app_theme.dart';
 
@@ -90,6 +91,14 @@ class _ClubRegistrationScreenState
       allowedExtensions: const ['jpg', 'jpeg', 'png', 'pdf'],
     );
     if (file == null) return null;
+    if (await file.length() > UploadLimits.bytes) {
+      if (mounted) {
+        ref
+            .read(clubRegistrationControllerProvider.notifier)
+            .setFilePickerError(UploadLimits.tooLarge);
+      }
+      return null;
+    }
     return CoachLicenseSelection(
       bytes: await file.readAsBytes(),
       filename: file.name,
@@ -246,7 +255,7 @@ class _ClubRegistrationScreenState
                       const SizedBox(height: 6),
                       Text(
                         state.fieldErrors['coach_license'] ??
-                            'JPG, PNG or PDF, max 50 MB.',
+                            'JPG, PNG or PDF, max ${UploadLimits.label}.',
                         key: const Key('coach-license-help'),
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: state.fieldErrors.containsKey('coach_license')
