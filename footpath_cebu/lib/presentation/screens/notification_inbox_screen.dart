@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:footpath_cebu/presentation/widgets/responsive_content.dart';
 import 'package:footpath_cebu/domain/entities/app_notification.dart';
 import 'package:footpath_cebu/domain/entities/notification_destination.dart';
 import 'package:footpath_cebu/domain/repositories/notification_repository.dart';
@@ -149,86 +150,96 @@ class _NotificationInboxScreenState
             ),
         ],
       ),
-      body: notifications.when(
-        loading: () => const DashboardLoadingState(),
-        error: (error, _) => DashboardErrorState(
-          message: error is NotificationRepositoryException
-              ? error.message
-              : 'Could not load notifications.',
-          onRetry: () => refreshNotificationState(ref),
-        ),
-        data: (notificationState) {
-          final items = notificationState.items;
-          _readFocusedNotification(items);
-          if (items.isEmpty) {
-            return RefreshIndicator(
-              onRefresh: () =>
-                  ref.read(notificationsProvider.notifier).refresh(),
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                children: const [
-                  SizedBox(height: 120),
-                  Icon(Icons.notifications_none, size: 56),
-                  SizedBox(height: 12),
-                  Center(child: Text('No notifications yet.')),
-                ],
-              ),
-            );
-          }
-          return RefreshIndicator(
-            onRefresh: () async {
-              await ref.read(notificationsProvider.notifier).refresh();
-              ref.invalidate(notificationUnreadCountProvider);
-            },
-            child: ListView.separated(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              itemCount: items.length + 1,
-              separatorBuilder: (_, _) => const Divider(height: 1),
-              itemBuilder: (context, index) {
-                if (index == items.length) {
-                  return _LoadMoreNotifications(state: notificationState);
-                }
-                final item = items[index];
-                final focused = _isFocused(item);
-                return Material(
-                  color: focused
-                      ? Theme.of(context).colorScheme.primaryContainer
-                      : item.isRead
-                      ? Colors.transparent
-                      : Theme.of(context).colorScheme.surfaceContainerLow,
-                  child: ListTile(
-                    leading: _NotificationIcon(type: item.type),
-                    title: Text(
-                      item.title,
-                      style: TextStyle(
-                        fontWeight: item.isRead
-                            ? FontWeight.normal
-                            : FontWeight.w700,
+      body: notifications
+          .when(
+            loading: () => const DashboardLoadingState(),
+            error: (error, _) => DashboardErrorState(
+              message: error is NotificationRepositoryException
+                  ? error.message
+                  : 'Could not load notifications.',
+              onRetry: () => refreshNotificationState(ref),
+            ),
+            data: (notificationState) {
+              final items = notificationState.items;
+              _readFocusedNotification(items);
+              if (items.isEmpty) {
+                return RefreshIndicator(
+                  onRefresh: () =>
+                      ref.read(notificationsProvider.notifier).refresh(),
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    children: const [
+                      DashboardEmptyState(
+                        icon: Icons.notifications_none,
+                        title: 'No notifications yet.',
+                        message:
+                            'Club updates will appear here. Pull down to refresh.',
                       ),
-                    ),
-                    subtitle: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (item.body.isNotEmpty) Text(item.body),
-                        const SizedBox(height: 4),
-                        Text(
-                          _formatTimestamp(item.createdAt),
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
-                    trailing: item.isRead
-                        ? null
-                        : const Icon(Icons.circle, size: 10),
-                    onTap: () => _openNotification(item),
+                    ],
                   ),
                 );
-              },
-            ),
-          );
-        },
-      ),
+              }
+              return RefreshIndicator(
+                onRefresh: () async {
+                  await ref.read(notificationsProvider.notifier).refresh();
+                  ref.invalidate(notificationUnreadCountProvider);
+                },
+                child: ListView.separated(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  itemCount: items.length + 1,
+                  separatorBuilder: (_, _) => const Divider(height: 1),
+                  itemBuilder: (context, index) {
+                    if (index == items.length) {
+                      return _LoadMoreNotifications(state: notificationState);
+                    }
+                    final item = items[index];
+                    final focused = _isFocused(item);
+                    return Material(
+                      color: focused
+                          ? Theme.of(context).colorScheme.primaryContainer
+                          : item.isRead
+                          ? Theme.of(context).colorScheme.surface
+                          : Theme.of(context).colorScheme.primaryContainer
+                                .withValues(alpha: 0.45),
+                      child: ListTile(
+                        leading: _NotificationIcon(type: item.type),
+                        title: Text(
+                          item.title,
+                          style: TextStyle(
+                            fontWeight: item.isRead
+                                ? FontWeight.normal
+                                : FontWeight.w700,
+                          ),
+                        ),
+                        subtitle: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (item.body.isNotEmpty) Text(item.body),
+                            const SizedBox(height: 4),
+                            Text(
+                              _formatTimestamp(item.createdAt),
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ],
+                        ),
+                        trailing: item.isRead
+                            ? null
+                            : Icon(
+                                Icons.circle,
+                                size: 10,
+                                color: Theme.of(context).colorScheme.primary,
+                                semanticLabel: 'Unread',
+                              ),
+                        onTap: () => _openNotification(item),
+                      ),
+                    );
+                  },
+                ),
+              );
+            },
+          )
+          .inReadingColumn(),
     );
   }
 }
