@@ -142,6 +142,40 @@ class InjuryConfirmationWorkflowTests(APITestCase):
         token = issue_player_unlock(self.guardian.id, self.player.id)
         self.assertEqual(self.client.get(url, HTTP_X_PLAYER_UNLOCK=token).status_code, 200)
 
+    def test_image_dimension_error_is_a_field_error(self):
+        from PIL import Image
+
+        self.client.force_authenticate(self.player)
+        with patch('config.upload_security.Image.open', side_effect=Image.DecompressionBombError):
+            response = self._attach(jpeg_bytes(), 'image/jpeg')
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('attachment', response.data)
+        self.assertFalse(InjuryRecord.objects.exists())
+
+    def test_png_survives_failed_certificate_replacement(self):
+        from io import BytesIO
+
+        from PIL import Image
+
+        self.client.force_authenticate(self.player)
+        output = BytesIO()
+        Image.new('RGB', (4, 4)).save(output, format='PNG')
+        report = self._attach(output.getvalue(), 'image/png')
+        self.assertEqual(report.status_code, 201)
+        pk = report.data['id']
+        url = reverse('injury-attachment', args=[pk])
+        original = self.client.get(url)
+        self.assertEqual(original['Content-Type'], 'image/png')
+        certificate = SimpleUploadedFile('cert.pdf', pdf_bytes(), 'application/pdf')
+        with patch('academy.view_injuries.AuditLog.record', side_effect=RuntimeError('audit')):
+            with self.assertRaises(RuntimeError):
+                self.client.put(
+                    reverse('injury-detail', args=[pk]),
+                    {'attachment': certificate},
+                    format='multipart',
+                )
+        self.assertEqual(self.client.get(url).content, original.content)
+
     def test_only_pending_reporter_changes_attachment_and_edits_preserve_it(self):
         self.client.force_authenticate(self.coach)
         pk = self._attach().data['id']
