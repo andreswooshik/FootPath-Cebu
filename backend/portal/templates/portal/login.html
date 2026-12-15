@@ -5,46 +5,46 @@
 {% endblock %}
 
 {% block content %}
-<div class="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-md sm:p-10">
-  <div class="mb-7 text-center">
-    <div class="mb-2 text-4xl" aria-hidden="true">⚽</div>
-    <div class="text-2xl font-bold text-[var(--fp-green-dark)]">FootPath</div>
-    <p class="mt-1 text-sm text-gray-500">Club management portal</p>
+<div class="portal-signin">
+  <div class="portal-pitch">
+    {% include 'portal/_icon.html' with name='ball' %}
+    Club management portal
   </div>
+  <div class="portal-signin-form">
+    <h1 class="text-2xl font-bold text-gray-900">Welcome back</h1>
+    <p class="mb-6 mt-1 text-sm text-gray-500">Sign in as a Club Coordinator.</p>
 
-  <h1 class="text-xl font-bold text-gray-900">Welcome back</h1>
-  <p class="mb-6 mt-1 text-sm text-gray-500">Sign in as a Club Coordinator.</p>
-
-  {% if form.non_field_errors %}
-    <div class="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900" role="alert">
-      {{ form.non_field_errors }}
-    </div>
-  {% endif %}
-
-  <form method="post" novalidate data-submit-once>
-    {% csrf_token %}
-    <div class="mb-4">
-      <label for="{{ form.username.id_for_label }}">Email</label>
-      {{ form.username }}
-      {% for error in form.username.errors %}<p class="errorlist">{{ error }}</p>{% endfor %}
-    </div>
-    <div class="mb-2">
-      <label for="{{ form.password.id_for_label }}">Password</label>
-      <div class="password-control">
-        {{ form.password }}
-        <button type="button" class="password-toggle" data-password-toggle aria-label="Show password">Show</button>
+    {% if form.non_field_errors %}
+      <div class="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900" role="alert">
+        {{ form.non_field_errors }}
       </div>
-      {% for error in form.password.errors %}<p class="errorlist">{{ error }}</p>{% endfor %}
-    </div>
-    <p class="mb-5 text-xs leading-5 text-gray-500">
-      Trouble signing in? Ask a FootPath administrator to verify that your portal account is active.
-    </p>
-    <button type="submit" class="portal-button-primary w-full" data-loading-label="Signing in…">Log in</button>
-  </form>
+    {% endif %}
 
-  <div class="mt-6 border-t border-gray-200 pt-5 text-center text-sm text-gray-500">
-    New club?
-    <a href="{% url 'portal:signup' %}" class="font-semibold text-[var(--fp-green-dark)] underline-offset-4 hover:underline">Apply as a coordinator</a>.
+    <form method="post" novalidate data-submit-once>
+      {% csrf_token %}
+      <div class="mb-4">
+        <label for="{{ form.username.id_for_label }}">Email</label>
+        {{ form.username }}
+        {% for error in form.username.errors %}<p class="errorlist">{{ error }}</p>{% endfor %}
+      </div>
+      <div class="mb-2">
+        <label for="{{ form.password.id_for_label }}">Password</label>
+        <div class="password-control">
+          {{ form.password }}
+          <button type="button" class="password-toggle" data-password-toggle aria-label="Show password">Show</button>
+        </div>
+        {% for error in form.password.errors %}<p class="errorlist">{{ error }}</p>{% endfor %}
+      </div>
+      <p class="mb-5 text-xs leading-5 text-gray-500">
+        Trouble signing in? Ask a FootPath administrator to verify that your portal account is active.
+      </p>
+      <button type="submit" class="portal-button-primary w-full" data-loading-label="Signing in…">Log in</button>
+    </form>
+
+    <div class="mt-6 border-t border-gray-200 pt-5 text-center text-sm text-gray-500">
+      New club?
+      <a href="{% url 'portal:signup' %}" class="font-semibold text-[var(--fp-green-dark)] underline-offset-4 hover:underline">Apply as a coordinator</a>.
+    </div>
   </div>
 </div>
 {% endblock %}
