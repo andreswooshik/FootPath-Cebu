@@ -24,6 +24,7 @@ from academy.serializer_workflows import (
 from academy.storage import (
     delete_photo,
     invalidate_signed_photo_url,
+    replace_upload,
     sanitized_photo_bytes,
     upload_photo,
     validate_photo_upload,
@@ -71,18 +72,19 @@ class PlayerPhotoUploadView(APIView):
             )
         except (RuntimeError, ValueError) as exc:
             raise ValidationError(str(exc))
-        previous_path = profile.photo_path
-        profile.photo_path = path
-        profile.save(update_fields=['photo_path'])
-        invalidate_signed_photo_url(previous_path)
-        invalidate_signed_photo_url(path)
-        if previous_path and previous_path != path:
-            delete_photo(previous_path)
-        AuditLog.record(
-            request.user,
-            'player.photo_updated',
-            target=profile.user.email,
-        )
+        with replace_upload(path, delete_photo) as retire:
+            profile.refresh_from_db(from_queryset=PlayerProfile.objects.select_for_update())
+            previous_path = profile.photo_path
+            profile.photo_path = path
+            profile.save(update_fields=['photo_path'])
+            invalidate_signed_photo_url(previous_path)
+            invalidate_signed_photo_url(path)
+            retire(previous_path)
+            AuditLog.record(
+                request.user,
+                'player.photo_updated',
+                target=profile.user.email,
+            )
         return Response(PlayerSerializer(profile).data)
 
 

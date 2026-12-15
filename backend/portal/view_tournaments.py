@@ -23,6 +23,7 @@ from academy.schedule_conflicts import (
 )
 from academy.storage import (
     delete_tournament_document,
+    replace_upload,
     sanitized_tournament_document_bytes,
     signed_tournament_document_url,
     upload_tournament_document,
@@ -175,7 +176,7 @@ def tournament_schedule_detail(request, schedule_id):
             if old_path:
                 schedule.document_path = ''
                 schedule.save(update_fields=['document_path', 'updated_at'])
-                delete_tournament_document(old_path)
+                transaction.on_commit(lambda: delete_tournament_document(old_path), robust=True)
                 AuditLog.record(
                     request.user,
                     'tournament.document_removed',
@@ -202,22 +203,23 @@ def tournament_schedule_detail(request, schedule_id):
                 except RuntimeError as exc:
                     document_form.add_error('document', str(exc))
                 else:
-                    schedule.document_path = new_path
-                    schedule.uploaded_by = request.user
-                    schedule.save(
-                        update_fields=[
-                            'document_path',
-                            'uploaded_by',
-                            'updated_at',
-                        ]
-                    )
-                    if old_path and old_path != new_path:
-                        delete_tournament_document(old_path)
-                    AuditLog.record(
-                        request.user,
-                        'tournament.document_updated',
-                        target=schedule.title,
-                    )
+                    with replace_upload(new_path, delete_tournament_document) as retire:
+                        schedule.document_path = new_path
+                        schedule.uploaded_by = request.user
+                        schedule.save(
+                            update_fields=[
+                                'document_path',
+                                'uploaded_by',
+                                'updated_at',
+                            ]
+                        )
+                        if old_path and old_path != new_path:
+                            retire(old_path)
+                        AuditLog.record(
+                            request.user,
+                            'tournament.document_updated',
+                            target=schedule.title,
+                        )
                     messages.success(request, 'Schedule document replaced.')
                     return redirect('portal:tournament-detail', schedule_id=schedule.id)
         elif action == 'add-fixture':
@@ -462,6 +464,6 @@ def tournament_schedule_delete(request, schedule_id):
     document_path = schedule.document_path
     AuditLog.record(request.user, 'tournament.deleted', target=schedule.title)
     schedule.delete()
-    delete_tournament_document(document_path)
+    transaction.on_commit(lambda: delete_tournament_document(document_path), robust=True)
     messages.success(request, 'Tournament schedule deleted.')
     return redirect('portal:tournaments')

@@ -84,10 +84,11 @@ class TournamentStorageTests(TestCase):
     def test_supabase_upload_uses_private_schedule_bucket(self, post):
         post.return_value.raise_for_status.return_value = None
         path = upload_tournament_document(7, 11, b'%PDF-1.7', 'application/pdf')
-        self.assertEqual(path, 'private-schedules/7/11.pdf')
+        self.assertRegex(path, r'^private-schedules/7/11-[0-9a-f]{32}\.pdf$')
+        self.assertEqual(post.call_args.kwargs['headers']['x-upsert'], 'false')
         self.assertEqual(
             post.call_args.args[0],
-            'https://project.supabase.co/storage/v1/object/private-schedules/7/11.pdf',
+            'https://project.supabase.co/storage/v1/object/' + path,
         )
         self.assertEqual(post.call_args.kwargs['headers']['apikey'], 'sb_secret_test')
 
@@ -101,9 +102,10 @@ class TournamentStorageTests(TestCase):
     )
     @patch('academy.storage.default_storage')
     def test_local_storage_fallback(self, storage):
-        storage.exists.return_value = False
+        storage.exists.return_value = True
         storage.save.return_value = 'tournament-schedules/2/3.png'
         path = upload_tournament_document(2, 3, b'png', 'image/png')
+        storage.delete.assert_not_called()
         self.assertEqual(path, 'local/tournament-schedules/2/3.png')
 
     @override_settings(TESTING=False, DEBUG=False)
@@ -673,6 +675,17 @@ class TournamentCoordinatorMobileApiTests(APITestCase):
         self.assertFalse(schedule.is_published)
         self.assertTrue(response.data['hasDocument'])
         upload.assert_called_once()
+
+    @patch('academy.view_tournaments.delete_tournament_document')
+    def test_remove_document_waits_for_database_commit(self, delete):
+        schedule = self._create_draft()
+        schedule.document_path = 'private/old.pdf'
+        schedule.save()
+        url = reverse('tournament-schedule-document', args=[schedule.id])
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertEqual(self.client.delete(url).status_code, 204)
+            delete.assert_not_called()
+        delete.assert_called_once_with('private/old.pdf')
 
     def test_mobile_document_rejects_invalid_type_and_oversize(self):
         schedule = self._create_draft()

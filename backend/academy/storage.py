@@ -11,12 +11,15 @@ so `photoUrl` is simply null and the client shows its avatar fallback.
 """
 
 import os
+from contextlib import contextmanager
+from uuid import uuid4
 
 import httpx
 from django.conf import settings
 from django.core.cache import cache
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
+from django.db import transaction
 
 from config.upload_security import (
     MAX_UPLOAD_BYTES,
@@ -69,6 +72,22 @@ def _auth_headers(key):
     raise RuntimeError('SUPABASE_SERVICE_KEY must be an sb_secret_ key or legacy service-role JWT.')
 
 
+@contextmanager
+def replace_upload(new_path, delete):
+    """Keep old objects until commit and discard a new object if saving fails."""
+
+    def retire(old_path):
+        if old_path and old_path != new_path:
+            transaction.on_commit(lambda: delete(old_path), robust=True)
+
+    try:
+        with transaction.atomic():
+            yield retire
+    except Exception:
+        delete(new_path)
+        raise
+
+
 def validate_photo_upload(upload):
     """Fully decode a photo and reject malformed or disguised content."""
     content_type = (getattr(upload, 'content_type', '') or '').lower()
@@ -87,7 +106,7 @@ def sanitized_photo_bytes(upload, content_type):
 def upload_photo(user_id, content, content_type='image/jpeg'):
     """Upload photo bytes for a user; return the storage object path.
 
-    Overwrites any existing object at the same path (one photo per user).
+    Each version has its own key so failed replacements leave the old file intact.
     """
     url, key, bucket = _config()
     if not (url and key):
@@ -95,15 +114,14 @@ def upload_photo(user_id, content, content_type='image/jpeg'):
             'Supabase Storage is not configured (SUPABASE_URL / SUPABASE_SERVICE_KEY unset).'
         )
     ext = {'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp'}.get(content_type, 'jpg')
-    path = f'{user_id}.{ext}'
+    path = f'{user_id}-{uuid4().hex}.{ext}'
     endpoint = f'{url}/storage/v1/object/{bucket}/{path}'
     try:
         headers = _auth_headers(key)
         headers.update(
             {
                 'Content-Type': content_type,
-                # Overwrite instead of erroring if the object already exists.
-                'x-upsert': 'true',
+                'x-upsert': 'false',
             }
         )
         resp = httpx.post(
@@ -119,7 +137,7 @@ def upload_photo(user_id, content, content_type='image/jpeg'):
 
 
 def delete_photo(photo_path):
-    """Best-effort deletion for an obsolete object after its extension changes."""
+    """Best-effort deletion for an obsolete object after replacement."""
     if not photo_path:
         return False
     url, key, _ = _config()
@@ -210,14 +228,12 @@ def upload_tournament_document(club_id, schedule_id, content, content_type):
         'image/jpeg': 'jpg',
         'image/png': 'png',
     }[content_type]
-    object_name = f'{club_id}/{schedule_id}.{extension}'
+    object_name = f'{club_id}/{schedule_id}-{uuid4().hex}.{extension}'
     url, key, bucket = _tournament_config()
     if not (url and key):
         if not (settings.DEBUG or getattr(settings, 'TESTING', False)):
             raise RuntimeError('Supabase tournament-schedule storage is not configured.')
         local_name = f'tournament-schedules/{object_name}'
-        if default_storage.exists(local_name):
-            default_storage.delete(local_name)
         saved = default_storage.save(local_name, ContentFile(content))
         return f'local/{saved}'
 
@@ -228,7 +244,7 @@ def upload_tournament_document(club_id, schedule_id, content, content_type):
             {
                 'Content-Type': content_type,
                 'Content-Disposition': 'attachment',
-                'x-upsert': 'true',
+                'x-upsert': 'false',
             }
         )
         response = httpx.post(

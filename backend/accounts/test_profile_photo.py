@@ -76,6 +76,21 @@ class CoachProfilePhotoTests(APITestCase):
         upload.assert_called_once()
         signed_url.assert_called_once_with('player-photos/1.jpg')
 
+    @patch('accounts.views.upload_photo', return_value='player-photos/new.jpg')
+    @patch('accounts.views.delete_photo')
+    def test_failed_photo_audit_keeps_previous_object(self, delete, upload):
+        self.coach.profile_photo_path = 'player-photos/old.jpg'
+        self.coach.save()
+        self.client.force_authenticate(self.coach)
+        with patch('accounts.views.AuditLog.record', side_effect=RuntimeError('audit')):
+            with self.assertRaises(RuntimeError):
+                self.client.post(
+                    reverse('auth-me-photo'), {'photo': self._photo()}, format='multipart'
+                )
+        self.coach.refresh_from_db()
+        self.assertEqual(self.coach.profile_photo_path, 'player-photos/old.jpg')
+        delete.assert_called_once_with('player-photos/new.jpg')
+
     @patch('accounts.views.upload_photo')
     def test_non_coach_is_rejected_before_storage(self, upload):
         self.client.force_authenticate(self.player)
