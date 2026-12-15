@@ -103,8 +103,9 @@ void main() {
       await pump(
         tester,
         picker: ({required bool gallery}) async {
-          if (++selections == 1)
+          if (++selections == 1) {
             throw const FormatException('File must not exceed 50 MB.');
+          }
           return InjuryUpload(
             bytes: Uint8List(2048),
             contentType: gallery ? 'image/jpeg' : 'application/pdf',
