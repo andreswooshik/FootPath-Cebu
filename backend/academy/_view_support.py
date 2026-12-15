@@ -20,6 +20,7 @@ from .models import (
     TournamentFixture,
     TrainingSession,
 )
+from .request_validation import object_data
 from .tournament_publication import training_cancellation_details
 
 # Roles that participate in the dispute process: the Coach flags, while the
@@ -29,7 +30,7 @@ DISPUTE_ROLES = (Roles.COACH, Roles.COORDINATOR, Roles.ADMIN)
 
 def _confirmed(request, field='confirmTrainingCancellations'):
     """Interprets an explicit confirmation field in the request payload."""
-    return str(request.data.get(field, '')).lower() in ('true', '1', 'yes', 'on')
+    return str(object_data(request).get(field, '')).lower() in ('true', '1', 'yes', 'on')
 
 
 def _in_same_club(user, player_id):

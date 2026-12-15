@@ -33,6 +33,7 @@ from accounts.models import (
 )
 
 from . import injury_service
+from .request_validation import object_data, record_id
 from .view_players import _require_unlock_when_pin_exists
 
 
@@ -62,9 +63,10 @@ def _injury_player_for_report(request):
     user = request.user
     if user.role == Roles.PLAYER:
         return user
-    player_id = request.data.get('playerId')
+    player_id = object_data(request).get('playerId')
     if not player_id:
         raise ValidationError({'playerId': 'Choose the injured player.'})
+    player_id = record_id(player_id, 'playerId')
     player = get_object_or_404(User, pk=player_id, role=Roles.PLAYER)
     if user.role == Roles.GUARDIAN:
         if not guardian_can_access_player(user, player.id):
@@ -83,6 +85,8 @@ def _scoped_injury_records(request):
     user = request.user
     records = _injury_records()
     player_id = request.query_params.get('player')
+    if player_id is not None:
+        player_id = record_id(player_id, 'player')
     if user.role == Roles.ADMIN:
         pass
     elif user.role == Roles.PLAYER:
@@ -135,7 +139,7 @@ def _report_data(request):
     # Keep temporary file streams intact, including uploads too large for memory.
     if len(request.FILES.getlist('attachment')) > 1 or request.FILES.keys() - {'attachment'}:
         raise ValidationError({'attachment': 'Attach only one PDF, JPG or PNG file.'})
-    return dict(request.data.items())
+    return dict(object_data(request).items())
 
 
 class InjuryWorkflowListCreateView(APIView):
@@ -294,8 +298,8 @@ class InjuryReviewView(APIView):
         record = injury_service.review_injury(
             actor=request.user,
             pk=pk,
-            action=str(request.data.get('action', '')).upper(),
-            reason=str(request.data.get('rejectionReason', '')).strip(),
+            action=str(object_data(request).get('action', '')).upper(),
+            reason=str(object_data(request).get('rejectionReason', '')).strip(),
         )
         return Response(InjuryRecordSerializer(record, context={'request': request}).data)
 
@@ -331,7 +335,7 @@ class InjuryStatusUpdateReviewView(APIView):
             actor=request.user,
             pk=pk,
             update_id=update_id,
-            action=str(request.data.get('action', '')).upper(),
-            reason=str(request.data.get('rejectionReason', '')).strip(),
+            action=str(object_data(request).get('action', '')).upper(),
+            reason=str(object_data(request).get('rejectionReason', '')).strip(),
         )
         return Response(InjuryRecordSerializer(record, context={'request': request}).data)

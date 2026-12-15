@@ -46,6 +46,8 @@ from accounts.models import (
     User,
 )
 
+from .request_validation import object_data
+
 
 class FootballMatchListCreateView(APIView):
     """List completed matches or let a Coordinator record a result."""
@@ -67,7 +69,7 @@ class FootballMatchListCreateView(APIView):
         if request.user.club_id is None:
             raise PermissionDenied('Coordinator account must belong to a club.')
 
-        fixture_id = request.data.get('fixtureId')
+        fixture_id = object_data(request).get('fixtureId')
         if fixture_id not in (None, ''):
             raise ValidationError(
                 {
@@ -77,7 +79,7 @@ class FootballMatchListCreateView(APIView):
                     )
                 }
             )
-        match_data = request.data.copy()
+        match_data = dict(object_data(request).items())
         match_data.pop('fixtureId', None)
         serializer = FootballMatchSerializer(data=match_data)
         serializer.is_valid(raise_exception=True)
@@ -114,7 +116,7 @@ class FootballMatchDetailView(APIView):
     def put(self, request, match_id):
         """Updates allowed match details while protecting fixture-managed fields."""
         match = _role_match(request, match_id, Roles.COORDINATOR)
-        data = request.data.copy()
+        data = dict(object_data(request).items())
         data.pop('fixtureId', None)
         if hasattr(match, 'source_fixture'):
             data = {key: data[key] for key in ('ourScore', 'opponentScore') if key in data}
@@ -286,7 +288,9 @@ class MatchPerformanceDetailView(APIView):
             if bracket is None
             else InjuryRecord.objects.none()
         )
-        injury_override = str(request.data.get('injuryOverrideAcknowledged', '')).lower() == 'true'
+        injury_override = (
+            str(object_data(request).get('injuryOverrideAcknowledged', '')).lower() == 'true'
+        )
         if active_injuries.exists() and not injury_override:
             return Response(
                 {
@@ -306,7 +310,7 @@ class MatchPerformanceDetailView(APIView):
                 },
                 status=status.HTTP_409_CONFLICT,
             )
-        data = request.data.copy()
+        data = dict(object_data(request).items())
         data.pop('injuryOverrideAcknowledged', None)
         requested_squad_reason = str(data.pop('squadOverrideReason', '')).strip()
         if len(requested_squad_reason) > 500:
