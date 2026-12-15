@@ -1,6 +1,7 @@
 """Match performance API contract, calculations, and tenant security tests."""
 
 from datetime import date, timedelta
+from unittest.mock import patch
 
 from django.urls import reverse
 from django.utils import timezone
@@ -116,6 +117,39 @@ class MatchPerformanceApiTests(APITestCase):
                 (player or self.player_a).id,
             ],
         )
+
+    def test_audit_failure_rolls_back_match_and_statistics(self):
+        self.client.force_authenticate(self.coordinator_a)
+        with patch('academy.view_matches.AuditLog.record', side_effect=RuntimeError('audit')):
+            with self.assertRaises(RuntimeError):
+                self.client.post(reverse('football-matches'), self._match_payload(), format='json')
+            with self.assertRaises(RuntimeError):
+                self.client.put(self._performance_url(), self._performance_payload(), format='json')
+        self.assertEqual(FootballMatch.objects.count(), 1)
+        self.assertFalse(PlayerMatchPerformance.objects.exists())
+
+    def test_score_edits_respect_recorded_statistics_and_removal(self):
+        self.client.force_authenticate(self.coordinator_a)
+        detail = reverse('football-match-detail', args=[self.match_a.pk])
+        self.assertEqual(self.client.get(detail).status_code, 200)
+        response = self.client.put(
+            self._performance_url(), self._performance_payload(), format='json'
+        )
+        self.assertEqual(response.status_code, 201)
+        rows = self.client.get(reverse('match-performances', args=[self.match_a.pk]))
+        self.assertEqual(rows.data[0]['playerId'], str(self.player_a.pk))
+        self.assertEqual(self.client.put(detail, {'ourScore': 0}, format='json').status_code, 400)
+        self.match_a.refresh_from_db()
+        self.assertEqual(self.match_a.our_score, 3)
+        self.client.force_authenticate(self.coach_a)
+        rating = reverse('match-performance-rating', args=[self.match_a.pk, self.player_a.pk])
+        self.assertEqual(
+            self.client.put(rating, {'coachRating': 8}, format='json').status_code, 200
+        )
+        self.assertEqual(self.client.delete(rating).status_code, 204)
+        self.client.force_authenticate(self.coordinator_a)
+        self.assertEqual(self.client.delete(self._performance_url()).status_code, 204)
+        self.assertEqual(self.client.put(detail, {'ourScore': 0}, format='json').status_code, 200)
 
     def test_coordinator_creates_match_stamped_to_own_club(self):
         self.client.force_authenticate(self.coordinator_a)
@@ -336,6 +370,32 @@ class MatchPerformanceApiTests(APITestCase):
         coach_row = self.client.get(url).data[0]
         self.assertEqual(coach_row['performance']['coachRating'], 8.5)
         self.assertEqual(coach_row['performance']['notes'], 'Private Coach evaluation.')
+
+    def test_history_query_count_is_independent_of_appearance_count(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        self.client.force_authenticate(self.player_a)
+        url = reverse('player-match-statistics', args=[self.player_a.id])
+        counts = []
+        for index in range(5):
+            if index:
+                self.match_a.pk = None
+                self.match_a.played_on -= timedelta(days=1)
+                self.match_a.save()
+            PlayerMatchPerformance.objects.create(
+                match=self.match_a,
+                player=self.player_a,
+                position='CM',
+                minutes_played=25,
+                recorded_by=self.coordinator_a,
+            )
+            if index in (0, 4):
+                with CaptureQueriesContext(connection) as queries:
+                    result = self.client.get(url)
+                self.assertEqual(len(result.data['performances']), index + 1)
+                counts.append(len(queries))
+        self.assertEqual(*counts)
 
     def test_unrated_appearance_counts_but_average_ignores_it(self):
         PlayerMatchPerformance.objects.create(

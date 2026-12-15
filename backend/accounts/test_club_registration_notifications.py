@@ -24,9 +24,7 @@ class ClubRegistrationNotificationAdminTests(TestCase):
 
         self.assertEqual(recipient.email, 'team.member@example.test')
         with self.assertRaises(IntegrityError), transaction.atomic():
-            ClubRegistrationEmailRecipient.objects.create(
-                email='TEAM.MEMBER@example.test'
-            )
+            ClubRegistrationEmailRecipient.objects.create(email='TEAM.MEMBER@example.test')
 
     def test_super_admin_can_manage_email_recipients(self):
         self.client.force_login(self.super_admin)
@@ -56,8 +54,7 @@ class ClubRegistrationNotificationAdminTests(TestCase):
         self.assertContains(response, '1 club registration pending review')
         self.assertContains(
             response,
-            reverse('admin:accounts_club_changelist')
-            + '?registration_state=PENDING',
+            reverse('admin:accounts_club_changelist') + '?registration_state=PENDING',
         )
 
     def test_other_staff_does_not_see_registration_notice_or_recipients(self):

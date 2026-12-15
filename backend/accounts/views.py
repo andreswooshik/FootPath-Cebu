@@ -13,6 +13,7 @@ from academy.models import AuditLog
 from academy.storage import (
     delete_photo,
     invalidate_signed_photo_url,
+    replace_upload,
     sanitized_photo_bytes,
     upload_photo,
     validate_photo_upload,
@@ -90,18 +91,19 @@ class MyProfilePhotoUploadView(APIView):
         except (RuntimeError, ValueError) as exc:
             raise ValidationError(str(exc))
 
-        previous_path = request.user.profile_photo_path
-        request.user.profile_photo_path = path
-        request.user.save(update_fields=['profile_photo_path'])
-        invalidate_signed_photo_url(previous_path)
-        invalidate_signed_photo_url(path)
-        if previous_path and previous_path != path:
-            delete_photo(previous_path)
-        AuditLog.record(
-            request.user,
-            'coach.photo_updated',
-            target=request.user.email,
-        )
+        with replace_upload(path, delete_photo) as retire:
+            request.user.refresh_from_db(from_queryset=User.objects.select_for_update())
+            previous_path = request.user.profile_photo_path
+            request.user.profile_photo_path = path
+            request.user.save(update_fields=['profile_photo_path'])
+            invalidate_signed_photo_url(previous_path)
+            invalidate_signed_photo_url(path)
+            retire(previous_path)
+            AuditLog.record(
+                request.user,
+                'coach.photo_updated',
+                target=request.user.email,
+            )
         return Response(UserSerializer(request.user).data)
 
 

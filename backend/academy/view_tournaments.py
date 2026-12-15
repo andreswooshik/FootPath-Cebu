@@ -36,6 +36,7 @@ from academy.serializer_tournaments import (
 from academy.storage import (
     delete_tournament_document,
     invalidate_signed_tournament_document_url,
+    replace_upload,
     sanitized_tournament_document_bytes,
     upload_tournament_document,
     validate_tournament_document,
@@ -245,7 +246,7 @@ class TournamentScheduleDetailView(APIView):
         target = schedule.title
         document_path = schedule.document_path
         schedule.delete()
-        delete_tournament_document(document_path)
+        transaction.on_commit(lambda: delete_tournament_document(document_path), robust=True)
         AuditLog.record(request.user, 'tournament.deleted', target=target)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -288,24 +289,25 @@ class TournamentScheduleDocumentView(APIView):
             )
         except RuntimeError as exc:
             raise ValidationError({'document': str(exc)}) from exc
-        schedule.document_path = new_path
-        schedule.uploaded_by = request.user
-        schedule.save(
-            update_fields=[
-                'document_path',
-                'uploaded_by',
-                'updated_at',
-            ]
-        )
-        if old_path and old_path != new_path:
-            invalidate_signed_tournament_document_url(old_path)
-            delete_tournament_document(old_path)
-        invalidate_signed_tournament_document_url(new_path)
-        AuditLog.record(
-            request.user,
-            'tournament.document_replaced' if old_path else 'tournament.document_uploaded',
-            target=schedule.title,
-        )
+        with replace_upload(new_path, delete_tournament_document) as retire:
+            schedule.document_path = new_path
+            schedule.uploaded_by = request.user
+            schedule.save(
+                update_fields=[
+                    'document_path',
+                    'uploaded_by',
+                    'updated_at',
+                ]
+            )
+            if old_path and old_path != new_path:
+                invalidate_signed_tournament_document_url(old_path)
+                retire(old_path)
+            invalidate_signed_tournament_document_url(new_path)
+            AuditLog.record(
+                request.user,
+                'tournament.document_replaced' if old_path else 'tournament.document_uploaded',
+                target=schedule.title,
+            )
         return Response(_tournament_schedule_data(schedule, request))
 
     @club_write_transaction
@@ -318,7 +320,7 @@ class TournamentScheduleDocumentView(APIView):
         schedule.document_path = ''
         schedule.save(update_fields=['document_path', 'updated_at'])
         invalidate_signed_tournament_document_url(old_path)
-        delete_tournament_document(old_path)
+        transaction.on_commit(lambda: delete_tournament_document(old_path), robust=True)
         AuditLog.record(
             request.user,
             'tournament.document_removed',

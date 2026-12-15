@@ -4,6 +4,7 @@ from rest_framework import serializers
 from academy.storage import signed_photo_url
 
 from .models import Club, ClubTypes, GuardianLink, Roles, User
+from .validators import sanitized_coach_license
 
 CREATABLE_ROLES = [
     Roles.COACH,
@@ -84,6 +85,9 @@ class AdminClubSerializer(serializers.ModelSerializer):
             'created_at',
         ]
         read_only_fields = ['slug', 'created_at']
+
+    def validate_coach_license(self, upload):
+        return sanitized_coach_license(upload) if upload else upload
 
     def validate(self, attrs):
         """Validates the combined request fields for admin club."""

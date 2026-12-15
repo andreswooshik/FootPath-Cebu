@@ -83,11 +83,12 @@ class StorageAuthenticationHeaderTests(TestCase):
                     content_type='image/jpeg',
                 )
 
-                self.assertEqual(result, 'player-photos/42.jpg')
+                self.assertRegex(result, r'^player-photos/42-[0-9a-f]{32}\.jpg$')
+                self.assertTrue(post.call_args.args[0].endswith('/' + result))
                 headers = post.call_args.kwargs['headers']
                 self.assertEqual(headers['apikey'], key)
                 self.assertEqual(headers['Content-Type'], 'image/jpeg')
-                self.assertEqual(headers['x-upsert'], 'true')
+                self.assertEqual(headers['x-upsert'], 'false')
                 if expects_bearer:
                     self.assertEqual(headers['Authorization'], f'Bearer {key}')
                 else:

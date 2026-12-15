@@ -31,6 +31,7 @@ from accounts.models import (
 )
 
 from .pagination import list_response
+from .request_validation import object_data
 from .view_players import _require_unlock_when_pin_exists
 
 
@@ -138,7 +139,7 @@ class DisputeResponseCreateView(APIView):
         dispute = get_object_or_404(Dispute.objects.select_related('raised_by'), pk=pk)
         if not _dispute_in_user_scope(request.user, dispute):
             raise PermissionDenied('You may not respond to this dispute.')
-        requested_status = request.data.get('statusChangeTo')
+        requested_status = object_data(request).get('statusChangeTo')
         if (
             requested_status is not None
             and requested_status != ''
@@ -215,7 +216,7 @@ class EligibilityUpdateView(APIView):
             Roles.COORDINATOR,
         ):
             raise PermissionDenied('You may not update academic eligibility.')
-        new_status = str(request.data.get('eligibility', '')).upper()
+        new_status = str(object_data(request).get('eligibility', '')).upper()
         allowed = {
             Eligibility.ELIGIBLE,
             Eligibility.NOT_ELIGIBLE,

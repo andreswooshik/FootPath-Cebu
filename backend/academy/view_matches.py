@@ -1,7 +1,7 @@
 """Domain-focused API views extracted from the legacy view module."""
 
 from django.db import transaction
-from django.db.models import Sum
+from django.db.models import Max, Sum
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import status
@@ -26,7 +26,6 @@ from academy.model_operations import (
 )
 from academy.model_players import PlayerProfile
 from academy.model_tournaments import (
-    FootballMatch,
     TournamentSquad,
     TournamentSquadEntry,
     TournamentSquadStatus,
@@ -46,6 +45,8 @@ from accounts.models import (
     User,
 )
 
+from .request_validation import object_data
+
 
 class FootballMatchListCreateView(APIView):
     """List completed matches or let a Coordinator record a result."""
@@ -60,6 +61,7 @@ class FootballMatchListCreateView(APIView):
             raise PermissionDenied('Your role cannot view club match records.')
         return Response(FootballMatchSerializer(_matches_for(request.user), many=True).data)
 
+    @transaction.atomic
     def post(self, request):
         """Validates and creates a football match and records the action."""
         if request.user.role != Roles.COORDINATOR:
@@ -67,7 +69,7 @@ class FootballMatchListCreateView(APIView):
         if request.user.club_id is None:
             raise PermissionDenied('Coordinator account must belong to a club.')
 
-        fixture_id = request.data.get('fixtureId')
+        fixture_id = object_data(request).get('fixtureId')
         if fixture_id not in (None, ''):
             raise ValidationError(
                 {
@@ -77,7 +79,7 @@ class FootballMatchListCreateView(APIView):
                     )
                 }
             )
-        match_data = request.data.copy()
+        match_data = dict(object_data(request).items())
         match_data.pop('fixtureId', None)
         serializer = FootballMatchSerializer(data=match_data)
         serializer.is_valid(raise_exception=True)
@@ -111,10 +113,11 @@ class FootballMatchDetailView(APIView):
         match = get_object_or_404(_matches_for(request.user), pk=match_id)
         return Response(FootballMatchSerializer(match).data)
 
+    @transaction.atomic
     def put(self, request, match_id):
         """Updates allowed match details while protecting fixture-managed fields."""
         match = _role_match(request, match_id, Roles.COORDINATOR)
-        data = request.data.copy()
+        data = dict(object_data(request).items())
         data.pop('fixtureId', None)
         if hasattr(match, 'source_fixture'):
             data = {key: data[key] for key in ('ourScore', 'opponentScore') if key in data}
@@ -124,6 +127,17 @@ class FootballMatchDetailView(APIView):
             partial=True,
         )
         serializer.is_valid(raise_exception=True)
+        values = serializer.validated_data
+        if 'our_score' in values or 'opponent_score' in values:
+            totals = PlayerMatchPerformance.objects.filter(match=match).aggregate(
+                goals=Sum('goals', default=0), conceded=Max('goals_conceded', default=0)
+            )
+            if values.get('our_score', match.our_score) < totals['goals']:
+                raise ValidationError({'ourScore': 'Correct the recorded player goals first.'})
+            if values.get('opponent_score', match.opponent_score) < totals['conceded']:
+                raise ValidationError(
+                    {'opponentScore': 'Correct the recorded goals conceded first.'}
+                )
         serializer.save()
         AuditLog.record(
             request.user,
@@ -150,6 +164,7 @@ class MatchPerformanceListView(APIView):
             'match',
             'player',
             'match__club',
+            'match__source_fixture__age_bracket',
         ).filter(match=match)
         return Response(
             PlayerMatchPerformanceSerializer(
@@ -195,6 +210,7 @@ class MatchRosterView(APIView):
                 'match',
                 'player',
                 'match__club',
+                'match__source_fixture__age_bracket',
             ).filter(match=match)
         }
         squad_entries = {}
@@ -267,6 +283,7 @@ class MatchRosterView(APIView):
 class MatchPerformanceDetailView(APIView):
     """Coordinator-owned objective statistics for one player/match."""
 
+    @transaction.atomic
     def put(self, request, match_id, player_id):
         """Saves player match statistics after validating roster and injury overrides."""
         match = _role_match(request, match_id, Roles.COORDINATOR)
@@ -286,7 +303,9 @@ class MatchPerformanceDetailView(APIView):
             if bracket is None
             else InjuryRecord.objects.none()
         )
-        injury_override = str(request.data.get('injuryOverrideAcknowledged', '')).lower() == 'true'
+        injury_override = (
+            str(object_data(request).get('injuryOverrideAcknowledged', '')).lower() == 'true'
+        )
         if active_injuries.exists() and not injury_override:
             return Response(
                 {
@@ -306,109 +325,97 @@ class MatchPerformanceDetailView(APIView):
                 },
                 status=status.HTTP_409_CONFLICT,
             )
-        data = request.data.copy()
+        data = dict(object_data(request).items())
         data.pop('injuryOverrideAcknowledged', None)
         requested_squad_reason = str(data.pop('squadOverrideReason', '')).strip()
         if len(requested_squad_reason) > 500:
             raise ValidationError({'squadOverrideReason': 'Use 500 characters or fewer.'})
         squad_override_applied = False
         squad_override_reason = ''
-        with transaction.atomic():
-            # Lock the parent to serialize two submissions for the same match;
-            # the unique DB constraint is the final duplicate-write guard.
-            match = (
-                FootballMatch.objects.select_for_update(of=('self',))
-                .select_related(
-                    'source_fixture__age_bracket__schedule',
-                )
-                .get(pk=match.pk)
+        bracket = _match_age_bracket(match)
+        existing = (
+            PlayerMatchPerformance.objects.select_for_update()
+            .filter(
+                match=match,
+                player=player,
             )
-            bracket = _match_age_bracket(match)
-            existing = (
-                PlayerMatchPerformance.objects.select_for_update()
+            .first()
+        )
+        save_kwargs = {}
+        if bracket is not None:
+            eligibility = roster_eligibility(player, bracket)
+            if eligibility.blocked:
+                raise ValidationError(
+                    {
+                        'player': {
+                            'code': eligibility.code,
+                            'detail': eligibility.reason,
+                        }
+                    }
+                )
+            squad = (
+                TournamentSquad.objects.select_for_update()
                 .filter(
-                    match=match,
-                    player=player,
+                    bracket=bracket,
+                    status=TournamentSquadStatus.PUBLISHED,
                 )
                 .first()
             )
-            save_kwargs = {}
-            if bracket is not None:
-                eligibility = roster_eligibility(player, bracket)
-                if eligibility.blocked:
+            in_published_squad = squad is not None and squad.entries.filter(player=player).exists()
+            if not in_published_squad:
+                previous_reason = existing.squad_override_reason if existing else ''
+                squad_override_reason = (requested_squad_reason or previous_reason).strip()
+                if not squad_override_reason:
                     raise ValidationError(
                         {
-                            'player': {
-                                'code': eligibility.code,
-                                'detail': eligibility.reason,
-                            }
+                            'squadOverrideReason': (
+                                'Explain why this eligible out-of-squad player '
+                                'is being added to the match.'
+                            )
                         }
                     )
-                squad = (
-                    TournamentSquad.objects.select_for_update()
-                    .filter(
-                        bracket=bracket,
-                        status=TournamentSquadStatus.PUBLISHED,
+                if squad_override_reason != previous_reason:
+                    save_kwargs.update(
+                        {
+                            'squad_override_reason': squad_override_reason,
+                            'squad_override_by': request.user,
+                            'squad_override_at': timezone.now(),
+                        }
                     )
-                    .first()
-                )
-                in_published_squad = (
-                    squad is not None and squad.entries.filter(player=player).exists()
-                )
-                if not in_published_squad:
-                    previous_reason = existing.squad_override_reason if existing else ''
-                    squad_override_reason = (requested_squad_reason or previous_reason).strip()
-                    if not squad_override_reason:
-                        raise ValidationError(
-                            {
-                                'squadOverrideReason': (
-                                    'Explain why this eligible out-of-squad player '
-                                    'is being added to the match.'
-                                )
-                            }
-                        )
-                    if squad_override_reason != previous_reason:
-                        save_kwargs.update(
-                            {
-                                'squad_override_reason': squad_override_reason,
-                                'squad_override_by': request.user,
-                                'squad_override_at': timezone.now(),
-                            }
-                        )
-                        squad_override_applied = True
-            serializer = PlayerMatchStatisticsWriteSerializer(
-                existing,
-                data=data,
-            )
-            serializer.is_valid(raise_exception=True)
-            proposed_goals = serializer.validated_data.get(
-                'goals',
-                existing.goals if existing else 0,
-            )
-            other_goals = (
-                PlayerMatchPerformance.objects.filter(
-                    match=match,
-                )
-                .exclude(player=player)
-                .aggregate(total=Sum('goals'))['total']
-                or 0
-            )
-            if other_goals + proposed_goals > match.our_score:
-                raise ValidationError({'goals': 'Recorded player goals exceed the team score.'})
-            proposed_conceded = serializer.validated_data.get(
-                'goals_conceded',
-                existing.goals_conceded if existing else 0,
-            )
-            if proposed_conceded > match.opponent_score:
-                raise ValidationError(
-                    {'goalsConceded': ('Goals conceded cannot exceed the opponent score.')}
-                )
-            performance = serializer.save(
+                    squad_override_applied = True
+        serializer = PlayerMatchStatisticsWriteSerializer(
+            existing,
+            data=data,
+        )
+        serializer.is_valid(raise_exception=True)
+        proposed_goals = serializer.validated_data.get(
+            'goals',
+            existing.goals if existing else 0,
+        )
+        other_goals = (
+            PlayerMatchPerformance.objects.filter(
                 match=match,
-                player=player,
-                recorded_by=request.user,
-                **save_kwargs,
             )
+            .exclude(player=player)
+            .aggregate(total=Sum('goals'))['total']
+            or 0
+        )
+        if other_goals + proposed_goals > match.our_score:
+            raise ValidationError({'goals': 'Recorded player goals exceed the team score.'})
+        proposed_conceded = serializer.validated_data.get(
+            'goals_conceded',
+            existing.goals_conceded if existing else 0,
+        )
+        if proposed_conceded > match.opponent_score:
+            raise ValidationError(
+                {'goalsConceded': ('Goals conceded cannot exceed the opponent score.')}
+            )
+        performance = serializer.save(
+            match=match,
+            player=player,
+            recorded_by=request.user,
+            **save_kwargs,
+        )
         AuditLog.record(
             request.user,
             'match.performance_saved',
@@ -436,6 +443,7 @@ class MatchPerformanceDetailView(APIView):
             status=status.HTTP_200_OK if existing else status.HTTP_201_CREATED,
         )
 
+    @transaction.atomic
     def delete(self, request, match_id, player_id):
         """Deletes a performance entry, requiring confirmation when it already has a rating."""
         match = _role_match(request, match_id, Roles.COORDINATOR)
@@ -464,28 +472,28 @@ class MatchPerformanceDetailView(APIView):
 class MatchPerformanceRatingView(APIView):
     """Coach-only rating and optional notes for existing objective statistics."""
 
+    @transaction.atomic
     def put(self, request, match_id, player_id):
         """Locks and saves the coach rating on an existing player performance."""
         match = _role_match(request, match_id, Roles.COACH)
-        with transaction.atomic():
-            performance = get_object_or_404(
-                PlayerMatchPerformance.objects.select_for_update().select_related(
-                    'match',
-                    'player',
-                ),
-                match=match,
-                player_id=player_id,
-            )
-            serializer = CoachMatchRatingSerializer(
-                performance,
-                data=request.data,
-                partial=False,
-            )
-            serializer.is_valid(raise_exception=True)
-            performance = serializer.save(
-                rated_by=request.user,
-                rated_at=timezone.now(),
-            )
+        performance = get_object_or_404(
+            PlayerMatchPerformance.objects.select_for_update().select_related(
+                'match',
+                'player',
+            ),
+            match=match,
+            player_id=player_id,
+        )
+        serializer = CoachMatchRatingSerializer(
+            performance,
+            data=request.data,
+            partial=False,
+        )
+        serializer.is_valid(raise_exception=True)
+        performance = serializer.save(
+            rated_by=request.user,
+            rated_at=timezone.now(),
+        )
         AuditLog.record(
             request.user,
             'match.rating_saved',
@@ -498,6 +506,7 @@ class MatchPerformanceRatingView(APIView):
             ).data
         )
 
+    @transaction.atomic
     def delete(self, request, match_id, player_id):
         """Clears the coach rating while retaining the recorded match statistics."""
         match = _role_match(request, match_id, Roles.COACH)

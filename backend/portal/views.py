@@ -19,6 +19,9 @@ from django.urls import reverse_lazy
 from academy.models import AuditLog, PlayerProfile
 from academy.pin_service import reset_pin
 from academy.storage import (
+    delete_photo,
+    invalidate_signed_photo_url,
+    replace_upload,
     sanitized_photo_bytes,
     upload_photo,
     validate_photo_upload,
@@ -364,9 +367,6 @@ def guardian_unlink(request, pk):
     return redirect('portal:guardians')
 
 
-# Portal photo guardrails — images only, far smaller than the license cap.
-
-
 @portal_role_required(Roles.COORDINATOR)
 def player_photo(request, player_id):
     """POST a roster photo for one of the club's players (stored via the same
@@ -393,8 +393,12 @@ def player_photo(request, player_id):
         except (RuntimeError, ValueError) as exc:
             messages.error(request, str(exc))
         else:
-            profile.photo_path = path
-            profile.save(update_fields=['photo_path'])
+            with replace_upload(path, delete_photo) as retire:
+                profile.refresh_from_db(from_queryset=PlayerProfile.objects.select_for_update())
+                retire(profile.photo_path)
+                invalidate_signed_photo_url(profile.photo_path)
+                profile.photo_path = path
+                profile.save(update_fields=['photo_path'])
             messages.success(request, f'Photo updated for {profile.user.email}.')
     return redirect('portal:players')
 

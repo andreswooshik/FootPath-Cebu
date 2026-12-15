@@ -74,6 +74,7 @@ from .pagination import (
     list_response,
     list_window,
 )
+from .request_validation import object_data
 
 
 class SquadListView(APIView):
@@ -291,12 +292,12 @@ class PlayerPrivacyPinView(APIView):
                 'may set the first PIN for a managed player.'
             )
         player = _pin_profile(player_id).user
-        pin = request.data.get('pin')
+        pin = object_data(request).get('pin')
         try:
             set_pin(
                 player,
                 pin,
-                current_pin=request.data.get('currentPin'),
+                current_pin=object_data(request).get('currentPin'),
             )
         except InvalidCurrentPin as exc:
             raise ValidationError(str(exc))
@@ -323,7 +324,7 @@ class PlayerPrivacyPinVerifyView(APIView):
             raise PermissionDenied('Only the player or a linked guardian can verify this PIN.')
         player = _pin_profile(player_id).user
         try:
-            verify_pin(player, request.data.get('pin'))
+            verify_pin(player, object_data(request).get('pin'))
         except PinLocked as exc:
             return Response(
                 {'detail': str(exc), 'lockedUntil': exc.locked_until.isoformat()},
@@ -419,7 +420,7 @@ class PlayerAssessmentView(APIView):
             raise PermissionDenied('That player is not in your club.')
         if not request.data:
             raise ValidationError('Provide at least one assessment field to update.')
-        if 'developmentRatings' in request.data:
+        if 'developmentRatings' in object_data(request):
             return self._put_development(request, profile)
         with transaction.atomic():
             profile = (

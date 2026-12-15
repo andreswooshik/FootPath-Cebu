@@ -48,6 +48,7 @@ from academy.serializer_training import (
 from accounts.models import Roles
 
 from .pagination import list_response
+from .request_validation import object_data, record_id
 from .transactions import club_write_transaction
 from .view_players import _require_unlock_when_pin_exists
 
@@ -65,6 +66,7 @@ class AttendanceListView(APIView):
         player_id = request.query_params.get('player')
         if not player_id:
             raise ValidationError('A player query parameter is required.')
+        player_id = record_id(player_id, 'player')
         if not _guardian_may_read(request.user, player_id):
             raise PermissionDenied('You may not view this player.')
         _require_unlock_when_pin_exists(request, player_id)
@@ -378,6 +380,7 @@ class SessionConfirmationView(APIView):
         player_id = request.query_params.get('player')
         if not player_id:
             raise ValidationError('A player query parameter is required.')
+        player_id = record_id(player_id, 'player')
         if not _guardian_may_read(request.user, player_id):
             raise PermissionDenied('You may not view this player.')
         records = SessionConfirmation.objects.select_related('session', 'player').filter(
@@ -390,10 +393,11 @@ class SessionConfirmationView(APIView):
         """Saves a player or guardian session response after checking schedule and access rules."""
         if request.user.role != Roles.PLAYER:
             raise PermissionDenied('Only players can confirm their own sessions.')
-        session_id = request.data.get('sessionId')
-        status_value = str(request.data.get('status', '')).upper()
+        session_id = object_data(request).get('sessionId')
+        status_value = str(object_data(request).get('status', '')).upper()
         if not session_id:
             raise ValidationError('A sessionId is required.')
+        session_id = record_id(session_id, 'sessionId')
         if status_value not in set(ConfirmationStatus.values):
             raise ValidationError(f'Unknown status: {status_value or "(none)"}.')
         session = get_object_or_404(TrainingSession, pk=session_id)

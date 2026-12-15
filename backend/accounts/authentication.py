@@ -1,10 +1,17 @@
 from typing import Any
 
 from firebase_admin import auth as firebase_auth
+from firebase_admin.exceptions import FirebaseError
 from rest_framework import authentication, exceptions
 
 from .firebase import ensure_initialized
 from .models import Roles, User
+
+
+class AuthenticationUnavailable(exceptions.APIException):
+    status_code = 503
+    default_detail = 'Sign-in verification is temporarily unavailable. Try again later.'
+    default_code = 'authentication_unavailable'
 
 
 class FirebaseAuthentication(authentication.BaseAuthentication):
@@ -31,31 +38,23 @@ class FirebaseAuthentication(authentication.BaseAuthentication):
         try:
             ensure_initialized()
         except Exception as exc:
-            raise exceptions.AuthenticationFailed(
-                'Authentication service is not configured.'
-            ) from exc
+            raise AuthenticationUnavailable() from exc
 
-        # Check token revocation on state-changing requests (writes, admin
-        # actions) so a signed-out or disabled account loses write access
-        # immediately, without paying the extra network round trip on every
-        # cheap read (audit finding F4).
-        # Read endpoints can expose household, medical, and academic data, so
-        # revoked tokens must lose read access immediately as well as write
-        # access.
-        check_revoked = True
+        # Revocation matters on reads too, including medical and academic records.
         try:
             decoded = firebase_auth.verify_id_token(
-                token, clock_skew_seconds=10, check_revoked=check_revoked
+                token, clock_skew_seconds=10, check_revoked=True
             )
         except firebase_auth.ExpiredIdTokenError:
             raise exceptions.AuthenticationFailed('Token expired.')
         except firebase_auth.RevokedIdTokenError:
             raise exceptions.AuthenticationFailed('Session revoked. Sign in again.')
-        except (
-            firebase_auth.InvalidIdTokenError,
-            ValueError,
-        ):
-            raise exceptions.AuthenticationFailed('Invalid Firebase ID token.')
+        except (firebase_auth.UserDisabledError, firebase_auth.UserNotFoundError) as exc:
+            raise exceptions.AuthenticationFailed('This account is no longer available.') from exc
+        except (firebase_auth.InvalidIdTokenError, ValueError) as exc:
+            raise exceptions.AuthenticationFailed('Invalid Firebase ID token.') from exc
+        except (FirebaseError, TimeoutError, ConnectionError) as exc:
+            raise AuthenticationUnavailable() from exc
 
         try:
             user = User.objects.select_related('club').get(

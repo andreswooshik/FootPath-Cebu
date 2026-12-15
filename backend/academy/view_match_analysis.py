@@ -9,7 +9,6 @@ from django.db.models import (
 )
 from django.db.models.functions import RowNumber
 from django.shortcuts import get_object_or_404
-from django.utils.dateparse import parse_date
 from rest_framework.exceptions import (
     PermissionDenied,
     ValidationError,
@@ -55,6 +54,7 @@ from accounts.models import (
     User,
 )
 
+from .request_validation import filter_date
 from .view_players import _require_unlock_when_pin_exists
 
 
@@ -77,19 +77,16 @@ class PlayerMatchStatisticsView(APIView):
         rows = PlayerMatchPerformance.objects.select_related(
             'match',
             'match__club',
+            'match__source_fixture__age_bracket',
             'player',
         ).filter(player=player)
         from_text = request.query_params.get('from')
         to_text = request.query_params.get('to')
         if from_text:
-            from_date = parse_date(from_text)
-            if from_date is None:
-                raise ValidationError({'from': 'Use YYYY-MM-DD.'})
+            from_date = filter_date(from_text, 'from')
             rows = rows.filter(match__played_on__gte=from_date)
         if to_text:
-            to_date = parse_date(to_text)
-            if to_date is None:
-                raise ValidationError({'to': 'Use YYYY-MM-DD.'})
+            to_date = filter_date(to_text, 'to')
             rows = rows.filter(match__played_on__lte=to_date)
         if from_text and to_text and from_date > to_date:
             raise ValidationError({'to': 'End date must not precede start date.'})

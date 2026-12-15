@@ -5,11 +5,11 @@ from datetime import timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
 from django.utils import timezone
-from django.utils.dateparse import parse_date
 from rest_framework.exceptions import ValidationError
 
 from .assessment_framework import DOMAIN_META, rounded_mean
 from .match_statistics import build_performance_summary
+from .request_validation import filter_date
 
 IMPROVING = 'IMPROVING'
 STABLE = 'STABLE'
@@ -31,13 +31,9 @@ def resolve_growth_filter(params, *, today=None):
     from_date = None
     to_date = None
     if params.get('from'):
-        from_date = parse_date(params['from'])
-        if from_date is None:
-            raise ValidationError({'from': 'Use YYYY-MM-DD.'})
+        from_date = filter_date(params['from'], 'from')
     if params.get('to'):
-        to_date = parse_date(params['to'])
-        if to_date is None:
-            raise ValidationError({'to': 'Use YYYY-MM-DD.'})
+        to_date = filter_date(params['to'], 'to')
     if from_date and to_date and from_date > to_date:
         raise ValidationError({'to': 'End date must not precede start date.'})
 

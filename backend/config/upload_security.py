@@ -73,6 +73,8 @@ def sanitize_image(content, content_type, *, max_bytes=MAX_UPLOAD_BYTES):
             if output_format == 'JPEG':
                 save_options['quality'] = 90
             decoded.save(output, format=output_format, **save_options)
+    except (Image.DecompressionBombError, Image.DecompressionBombWarning) as exc:
+        raise ValueError('The uploaded image dimensions are too large.') from exc
     except (UnidentifiedImageError, OSError, SyntaxError) as exc:
         raise ValueError('The uploaded image is corrupt or unsafe.') from exc
     sanitized = output.getvalue()
