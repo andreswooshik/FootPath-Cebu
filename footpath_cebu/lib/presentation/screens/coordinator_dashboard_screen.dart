@@ -343,16 +343,21 @@ class _FixtureSurface extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
                   fixture.schedule.title,
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
-              ),
-              _Tag(label: fixture.schedule.lifecycleStatus.label),
-            ],
+                _Tag(label: fixture.schedule.lifecycleStatus.label),
+              ],
+            ),
           ),
           const SizedBox(height: 10),
           Text(
@@ -407,10 +412,13 @@ class _TournamentRows extends StatelessWidget {
         children: [
           for (var index = 0; index < entries.length; index++) ...[
             ListTile(
-              title: Row(
+              title: Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Expanded(child: Text(entries[index].title)),
-                  const SizedBox(width: 8),
+                  Text(entries[index].title),
                   _Tag(label: entries[index].lifecycleStatus.label),
                 ],
               ),
