@@ -5,6 +5,7 @@ import 'package:footpath_cebu/domain/entities/player_position.dart';
 import 'package:footpath_cebu/domain/repositories/coordinator_people_repository.dart';
 import 'package:footpath_cebu/presentation/providers/coordinator_people_providers.dart';
 import 'package:footpath_cebu/presentation/theme/app_theme.dart';
+import 'package:footpath_cebu/presentation/widgets/adaptive_inline_layout.dart';
 import 'package:footpath_cebu/presentation/widgets/dashboard_states.dart';
 import 'package:footpath_cebu/presentation/widgets/responsive_content.dart';
 
@@ -302,9 +303,8 @@ class _Section extends StatelessWidget {
     children: [
       Text(title, style: Theme.of(context).textTheme.titleMedium),
       const SizedBox(height: 8),
-      Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
+      Card(
+        margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
         child: Column(children: children),
       ),
@@ -322,20 +322,18 @@ class _DetailRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 116,
-          child: Text(
-            label,
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
+    child: AdaptiveInlineLayout(
+      spacing: 4,
+      leading: SizedBox(
+        width: 116,
+        child: Text(
+          label,
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
-        Expanded(child: Text(value.trim().isEmpty ? 'Not provided' : value)),
-      ],
+      ),
+      trailing: Text(value.trim().isEmpty ? 'Not provided' : value),
     ),
   );
 }
@@ -366,9 +364,8 @@ class _LinkedPeopleSection extends StatelessWidget {
     children: [
       Text(title, style: Theme.of(context).textTheme.titleMedium),
       const SizedBox(height: 8),
-      Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
+      Card(
+        margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
         child: people.isEmpty
             ? Padding(
