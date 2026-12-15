@@ -8,6 +8,7 @@ import 'package:footpath_cebu/presentation/providers/tournament_schedule_provide
 import 'package:footpath_cebu/presentation/screens/edit_tournament_screen.dart';
 import 'package:footpath_cebu/presentation/screens/record_tournament_result_screen.dart';
 import 'package:footpath_cebu/presentation/screens/tournament_schedule_screen.dart';
+import 'package:footpath_cebu/presentation/theme/app_theme.dart';
 
 TournamentSchedule _draft() => TournamentSchedule(
   id: 'draft-1',
@@ -119,6 +120,42 @@ TournamentSchedule _readyForResult() {
 }
 
 void main() {
+  testWidgets('coordinators can reach the last tournament tab at 2x text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: const TextScaler.linear(2)),
+            child: child!,
+          ),
+          home: const TournamentScheduleScreen(asTab: true, canManage: true),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final tabs = find.byType(TabBar);
+    expect(tester.widget<TabBar>(tabs).isScrollable, isTrue);
+    final completed = find.widgetWithText(Tab, 'Completed');
+    await tester.dragUntilVisible(
+      completed.hitTestable(),
+      tabs,
+      const Offset(-160, 0),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(completed);
+    await tester.pumpAndSettle();
+    expect(DefaultTabController.of(tester.element(tabs)).index, 2);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Coordinator schedule tab exposes tournament management', (
     tester,
   ) async {
