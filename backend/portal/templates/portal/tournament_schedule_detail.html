@@ -10,7 +10,7 @@
 {% block breadcrumb %}<a href="{% url 'portal:dashboard' %}" class="hover:text-gray-900">Home</a> <span aria-hidden="true">/</span> <a href="{% url 'portal:tournaments' %}" class="hover:text-gray-900">Tournaments</a> <span aria-hidden="true">/</span> <span>{{ schedule.title }}</span>{% endblock %}
 
 {% block content %}
-<div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+<div class="schedule-workspace grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
   <div class="space-y-6">
     <section class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm" aria-labelledby="brackets-heading">
       <div class="flex flex-wrap items-center justify-between gap-3">
@@ -18,9 +18,7 @@
           <h2 id="brackets-heading" class="font-bold text-gray-900">Age brackets</h2>
           <p class="mt-1 text-sm text-gray-500">The app and portal use these same tournament divisions.</p>
         </div>
-        <span class="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-800">
-          {% if lifecycle_status == 'IN_PROGRESS' %}In Progress{% elif lifecycle_status == 'COMPLETED' %}Completed{% elif lifecycle_status == 'PUBLISHED' %}Published{% else %}Draft{% endif %}
-        </span>
+        {% include 'portal/_tournament_state.html' with state=lifecycle_status %}
       </div>
       {% if schedule.age_brackets.all %}
         <div class="mt-4 flex flex-wrap gap-2">
@@ -42,6 +40,7 @@
       <form method="post" class="mt-5 grid gap-4 border-t border-gray-100 pt-5 sm:grid-cols-2">
         {% csrf_token %}
         <input type="hidden" name="action" value="add-bracket">
+        {% if bracket_form.non_field_errors %}<div role="alert" class="errorlist sm:col-span-2">{{ bracket_form.non_field_errors }}</div>{% endif %}
         {% for field in bracket_form %}
           <div>
             <label for="{{ field.id_for_label }}">{{ field.label }}</label>
@@ -61,7 +60,7 @@
       {% if fixtures %}
         <div class="divide-y divide-gray-100">
           {% for fixture in fixtures %}
-            <article class="flex flex-col gap-4 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <article class="fixture-row">
               <div class="min-w-0">
                 <div class="flex flex-wrap items-center gap-2">
                   <h3 class="font-semibold text-gray-900">{{ fixture.opponent }}</h3>
@@ -70,7 +69,7 @@
                 <p class="mt-1 text-sm text-gray-600">{% if fixture.age_bracket %}{{ fixture.age_bracket.label }} · {% endif %}{{ fixture.stage|default:'Fixture' }} · {{ fixture.kickoff_at|date:'M j, Y · g:i A' }}</p>
                 <p class="mt-0.5 text-xs text-gray-500">{{ fixture.get_venue_display }}{% if fixture.location %} · {{ fixture.location }}{% endif %}</p>
               </div>
-              <div class="flex flex-wrap gap-2">
+              <div class="fixture-actions">
                 {% if fixture.completed_match_id %}
                   <span class="text-sm font-semibold text-green-700">Result recorded</span>
                 {% else %}
@@ -99,10 +98,11 @@
         <input type="hidden" name="action" value="add-fixture">
         {% if conflict_confirmation_action == 'add-fixture' %}
           <input type="hidden" name="confirmTrainingCancellations" value="true">
-          <p class="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 sm:col-span-2">
+          <p role="alert" class="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 sm:col-span-2">
             Confirming will cancel {{ conflict_count }} conflicting future training session{{ conflict_count|pluralize }}. Cancelled sessions remain in history and attendance is disabled.
           </p>
         {% endif %}
+        {% if fixture_form.non_field_errors %}<div role="alert" class="errorlist sm:col-span-2">{{ fixture_form.non_field_errors }}</div>{% endif %}
         {% for field in fixture_form %}
           <div {% if field.name == 'location' %}class="sm:col-span-2"{% endif %}>
             <label for="{{ field.id_for_label }}">{{ field.label }}</label>

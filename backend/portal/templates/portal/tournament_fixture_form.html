@@ -7,9 +7,10 @@
 <section class="mx-auto max-w-2xl rounded-xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
   <form method="post" class="grid gap-4 sm:grid-cols-2">
     {% csrf_token %}
+    {% if form.non_field_errors %}<div role="alert" class="errorlist sm:col-span-2">{{ form.non_field_errors }}</div>{% endif %}
     {% if conflict_count %}
       <input type="hidden" name="confirmTrainingCancellations" value="true">
-      <p class="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 sm:col-span-2">
+      <p role="alert" class="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 sm:col-span-2">
         Confirming will cancel {{ conflict_count }} conflicting future training session{{ conflict_count|pluralize }}. Cancelled sessions remain visible in history and cannot take attendance.
       </p>
     {% endif %}

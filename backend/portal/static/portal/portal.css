@@ -694,6 +694,73 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border-color: #af2337;
   #players-table.roster-ready td:has(form) { grid-column: 1 / -1; }
 }
 
+/* Competition pages use the same date and status hierarchy as the app. */
+.schedule-workspace { align-items: start; }
+.schedule-list { display: grid; gap: .75rem; }
+.schedule-link {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  gap: .75rem 1rem;
+  padding: 1rem;
+  border: 1px solid var(--fp-line);
+  border-radius: .875rem;
+  background: white;
+}
+.schedule-link:hover, .schedule-link:focus-visible { border-color: var(--fp-green-dark); }
+.schedule-date {
+  display: grid;
+  min-width: 3.5rem;
+  padding: .5rem;
+  border-radius: .625rem;
+  color: var(--fp-forest);
+  background: #ddf5e9;
+  text-align: center;
+  text-transform: uppercase;
+  font-size: .75rem;
+  font-weight: 600;
+}
+.schedule-date strong { line-height: 1.15; font-size: 1.5rem; }
+.tournament-state {
+  width: fit-content;
+  padding: .25rem .625rem;
+  color: var(--fp-muted);
+  background: var(--fp-canvas);
+  font-size: .8125rem;
+  font-weight: 600;
+  border-radius: .5rem;
+}
+.tournament-state[data-state="PUBLISHED"] { color: #04513f; background: #ddf5e9; }
+.tournament-state[data-state="IN_PROGRESS"] { color: #15589a; background: #e8f3ff; }
+.tournament-state[data-state="COMPLETED"] { color: #073d35; background: #e1efee; }
+.fixture-row, .fixture-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.fixture-row { justify-content: space-between; padding: 1rem 1.25rem; }
+.result-editor { max-width: 64rem; margin-inline: auto; }
+.result-editor fieldset { min-width: 0; }
+.result-editor legend label, .stat-check { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; }
+.result-editor legend label { margin: 0; font-weight: 700; cursor: pointer; }
+.result-editor fieldset:has(legend input:checked) { border-color: var(--fp-green-dark); background: var(--fp-canvas); }
+.score-fields, .player-stat-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,10rem),1fr));
+  gap: 1rem;
+  align-items: end;
+  margin-top: 1rem;
+}
+.score-fields input { font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.portal-button-primary:disabled { background: #dde5e2; color: var(--fp-muted); cursor: not-allowed; }
+@media (max-width: 640px) {
+  .schedule-link { grid-template-columns: auto minmax(0,1fr); }
+  .schedule-link .tournament-state { grid-column: 2; }
+  .fixture-actions { width: 100%; }
+  .fixture-actions > a:first-child { flex: auto; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
