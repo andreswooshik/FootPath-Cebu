@@ -129,13 +129,13 @@ def _matches_for(user):
 
 
 def _role_match(request, match_id, role):
-    """Return a same-club match for one explicit role."""
+    """Serialize match and performance writes by locking the scoped parent first."""
     if request.user.role != role:
         raise PermissionDenied(f'Only {role.lower()} accounts can perform this action.')
     if request.user.club_id is None:
         raise PermissionDenied('Your account must belong to a club.')
     return get_object_or_404(
-        FootballMatch.objects.select_related(
+        FootballMatch.objects.select_for_update(of=('self',)).select_related(
             'club',
             'source_fixture__age_bracket__schedule',
         ),
