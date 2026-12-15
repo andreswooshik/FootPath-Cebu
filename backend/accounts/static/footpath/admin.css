@@ -2,52 +2,54 @@
    Loaded via JAZZMIN_SETTINGS['custom_css']. Targets Bootstrap 5 CSS variables
    so it rides on top of the built-in light/dark theming instead of fighting it.
 
-   Palette is matched to the custom console (/console/): brand green #2e7d32 on a
-   light #f4f6f5 workspace with white cards, so the two admin surfaces look like
-   one product. Light is the default; the navbar toggle still offers dark. */
+   Share FootPath portal colours while keeping the built-in dark mode. */
 
 :root {
-  /* Brand green matched to the console (#2e7d32 / hover #256428). */
-  --fp-emerald: #2e7d32;
-  --fp-emerald-dark: #256428;
+  --fp-muted: #506561;
+  --fp-focus: #0b63ce;
+  --fp-emerald: #006c54;
+  --fp-emerald-dark: #04513f;
   --fp-slate: #334155;
   --fp-slate-hover: #3f4b5f;
-  /* Control-bar surfaces — light-theme defaults (console: white cards,
-     #ccc input borders), overridden for dark below. */
+  /* Light theme controls. Dark overrides follow. */
   --fp-panel: #FFFFFF;
   --fp-input-bg: #FFFFFF;
-  --fp-input-fg: #1a1a1a;
-  --fp-input-border: #cccccc;
-  --fp-ctrl-h: 42px;
+  --fp-input-fg: #142c29;
+  --fp-input-border: #788b85;
+  --fp-ctrl-h: 44px;
 }
 
-/* ---- Light palette (default): console workspace — #f4f6f5 bg, white cards. ---- */
+/* Light workspace */
 [data-bs-theme="light"] {
-  --bs-body-bg: #f4f6f5;
-  --bs-body-color: #1a1a1a;
-  --bs-tertiary-bg: #f4f6f5;
+  --bs-body-bg: #f3f7f5;
+  --bs-primary-rgb: 0, 108, 84;
+  --bs-body-bg-rgb: 243, 247, 245;
+  --bs-body-color: #142c29;
+  --bs-tertiary-bg: #f3f7f5;
   --bs-secondary-bg: #ffffff;
-  --bs-emphasis-color: #1a1a1a;
-  --bs-border-color: #e0e0e0;
+  --bs-emphasis-color: #142c29;
+  --bs-border-color: #d9e3df;
   --bs-primary: var(--fp-emerald);
-  --bs-link-color: #2e7d32;
-  --bs-link-hover-color: #256428;
+  --bs-link-color: #006c54;
+  --bs-link-color-rgb: 0, 108, 84;
+  --bs-link-hover-color: #04513f;
 }
 
 [data-bs-theme="light"] .card,
 [data-bs-theme="light"] .app-sidebar,
 [data-bs-theme="light"] .main-sidebar {
   background-color: #ffffff;
-  border-color: #e0e0e0;
+  border-color: #d9e3df;
 }
 
-/* Console card silhouette (both themes): soft radius + subtle shadow. */
 .card {
-  border-radius: 8px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  border-radius: 14px;
+  box-shadow: none;
 }
 
 [data-bs-theme="dark"] {
+  --fp-focus: #cefa76;
+  --fp-muted: #cbd5e1;
   --fp-panel: #1E293B;          /* Slate 800 card */
   --fp-input-bg: #334155;       /* Slate 700 — lighter than the card for contrast */
   --fp-input-fg: #F1F5F9;
@@ -91,10 +93,10 @@ body,
   --bs-btn-active-bg: var(--fp-emerald-dark);
 }
 
-/* ---- Destructive actions in the console red (#b71c1c / hover #8f1414) ---- */
+/* Destructive actions */
 .btn-danger {
-  --bs-btn-bg: #b71c1c;
-  --bs-btn-border-color: #b71c1c;
+  --bs-btn-bg: #af2337;
+  --bs-btn-border-color: #af2337;
   --bs-btn-hover-bg: #8f1414;
   --bs-btn-hover-border-color: #8f1414;
   --bs-btn-active-bg: #8f1414;
@@ -109,10 +111,10 @@ body,
   border: none;
   border-bottom: 1px solid rgba(148, 163, 184, 0.28);
   text-transform: uppercase;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.05em;
-  opacity: 0.75;
+  color: var(--fp-muted);
 }
 #result_list tbody tr {
   border-bottom: 1px solid rgba(148, 163, 184, 0.12);
@@ -126,7 +128,7 @@ body,
   vertical-align: middle;
 }
 #result_list tbody tr:hover {
-  background-color: rgba(46, 125, 50, 0.07);
+  background-color: rgba(0, 108, 84, 0.07);
 }
 
 /* ============================================================================
@@ -140,10 +142,10 @@ body,
 #change-list-filters {
   background: var(--fp-panel);
   border: 1px solid var(--fp-input-border);
-  border-radius: 16px;
+  border-radius: 14px;
   padding: 14px 16px !important;
   margin-bottom: 20px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  box-shadow: none;
 }
 
 /* Bootstrap's .form-group adds a bottom margin that misaligned everything. */
@@ -197,7 +199,7 @@ body,
   border: 1px solid var(--fp-input-border);
 }
 #change-list-filters #searchbar::placeholder {
-  color: #94A3B8;
+  color: var(--fp-muted);
 }
 
 /* select2 filter dropdowns: match the inputs, visible text, clean chevron. */
@@ -241,7 +243,7 @@ body,
 }
 #change-list-filters .small.quiet {
   align-self: center;
-  color: #94A3B8;
+  color: var(--fp-muted);
 }
 
 /* ---- Bulk-actions toolbar: its own tidy strip in its natural spot above the
@@ -274,7 +276,7 @@ body,
   border-color: var(--fp-slate-hover);
 }
 #changelist-form .actions .action-counter {
-  color: #94A3B8;
+  color: var(--fp-muted);
   font-size: 12px;
   white-space: nowrap;
 }
@@ -311,7 +313,7 @@ body,
 .form-control:focus,
 .form-select:focus {
   border-color: var(--fp-emerald);
-  box-shadow: 0 0 0 0.2rem rgba(46, 125, 50, 0.2);
+  box-shadow: 0 0 0 0.2rem rgba(0, 108, 84, 0.2);
 }
 
 /* ---- Add Club: live Coordinator-password validation ---- */
@@ -387,7 +389,7 @@ body,
 
 /* ---- Brand + sidebar active item in emerald ---- */
 .sidebar-menu .nav-link.active {
-  background-color: rgba(46, 125, 50, 0.15) !important;
+  background-color: rgba(0, 108, 84, 0.15) !important;
   color: var(--fp-emerald) !important;
   border-radius: 8px;
 }
@@ -414,7 +416,7 @@ body,
   padding-right: 30px;
 }
 .select2-container--default .select2-selection--single .select2-selection__placeholder {
-  color: #94A3B8;
+  color: var(--fp-muted);
 }
 /* Clean chevron in place of select2's tiny CSS triangle — globally. */
 .select2-container--default .select2-selection--single .select2-selection__arrow {
@@ -438,7 +440,7 @@ body,
 .select2-container--default.select2-container--focus .select2-selection--multiple,
 .select2-container--default.select2-container--open .select2-selection--single {
   border-color: var(--fp-emerald);
-  box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.18);
+  box-shadow: 0 0 0 3px rgba(0, 108, 84, 0.18);
   outline: none;
 }
 
@@ -520,7 +522,7 @@ body,
 }
 .select2-search--dropdown .select2-search__field:focus {
   border-color: var(--fp-emerald);
-  box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.18);
+  box-shadow: 0 0 0 3px rgba(0, 108, 84, 0.18);
 }
 
 /* Options list: comfortable rows, thin custom scrollbar. */
@@ -546,7 +548,7 @@ body,
 /* Keyboard / hover highlight: sleek low-opacity emerald tint (not a hard block). */
 .select2-results__option--highlighted[aria-selected],
 .select2-container--default .select2-results__option--highlighted[aria-selected] {
-  background: rgba(46, 125, 50, 0.12) !important;
+  background: rgba(0, 108, 84, 0.12) !important;
   color: var(--fp-emerald) !important;
 }
 /* Currently-selected option: subtle slate fill with a check-like accent. */
@@ -626,8 +628,8 @@ body,
 }
 #recent-actions-module .timeline-item .time {
   float: right;
-  color: #94A3B8;
-  font-size: 11px;
+  color: var(--fp-muted);
+  font-size: 12px;
   font-weight: 500;
 }
 #recent-actions-module .timeline-header {
@@ -643,14 +645,14 @@ body,
 }
 #recent-actions-module .timeline-header .mini.quiet {
   display: block;
-  color: #94A3B8;
+  color: var(--fp-muted);
   font-weight: 400;
-  font-size: 11px;
+  font-size: 12px;
   margin-top: 2px;
 }
 #recent-actions-module .timeline-body {
   font-size: 12px;
-  color: #94A3B8;
+  color: var(--fp-muted);
   padding: 0;
   margin: 0;
 }
@@ -672,7 +674,7 @@ a.view-related {
   max-width: 640px;
 }
 .modal-wide .modal-content {
-  border-radius: 16px;
+  border-radius: 14px;
   border: 1px solid var(--fp-input-border);
   overflow: hidden;
 }
@@ -701,9 +703,9 @@ iframe.related-iframe {
   width: fit-content;
   padding: 4px 10px;
   border-radius: 999px;
-  color: #9A6700;
+  color: #834400;
   background: #FFF4CE;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -716,7 +718,7 @@ iframe.related-iframe {
 }
 .fp-application-review p {
   margin: 0;
-  color: #64748B;
+  color: var(--fp-muted);
   font-size: 13px;
   line-height: 1.55;
 }
@@ -743,7 +745,7 @@ iframe.related-iframe {
   justify-content: center;
   gap: 7px;
   border-top: 1px solid var(--fp-input-border);
-  color: #64748B;
+  color: var(--fp-muted);
   font-size: 13px;
   font-weight: 600;
 }
@@ -752,7 +754,7 @@ iframe.related-iframe {
   width: min(460px, calc(100% - 32px));
   padding: 24px;
   border: 1px solid var(--fp-input-border);
-  border-radius: 16px;
+  border-radius: 14px;
   background: var(--fp-panel);
   color: var(--bs-emphasis-color);
   box-shadow: 0 20px 60px rgba(0, 0, 0, .25);
@@ -773,4 +775,48 @@ iframe.related-iframe {
 .fp-application-review__status[data-state="NOT_APPROVED"] {
   color: #B91C1C;
   background: #FEE2E2;
+}
+
+.fp-pending-review, .fp-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem;
+}
+.fp-pending-review {
+  justify-content: space-between;
+  padding: .75rem 1rem;
+  margin-bottom: 1rem;
+  border: 1px solid #f5c26b;
+  border-radius: .875rem;
+  color: #713900;
+  background: #fff4d5;
+}
+.fp-pending-review a, .fp-review-actions .btn, .fp-review-dialog .btn {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+}
+.fp-pending-review a { color: #633800; font-weight: 700; text-decoration: underline; }
+.fp-review-actions { justify-content: flex-end; }
+.fp-review-dialog, [data-review-fallback] { overflow-wrap: anywhere; }
+.fp-review-dialog { max-height: 90dvh; overflow-y: auto; }
+.fp-review-dialog .d-flex { flex-wrap: wrap; }
+#change-list-filters :focus-visible,
+#changelist-form :focus-visible,
+.fp-application-review :focus-visible,
+.fp-review-actions :focus-visible,
+.fp-pending-review a:focus-visible {
+  outline: 3px solid var(--fp-focus);
+  outline-offset: 3px;
+}
+@media (max-width: 480px) {
+  .fp-review-actions .btn, .fp-review-dialog .btn { width: 100%; }
+  .fp-review-dialog { padding: 1rem; }
+  .fp-review-dialog h2 { font-size: 1.25rem; }
+  #changelist-form .actions .action-counter { white-space: normal; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #result_list tr, .btn, .form-control, .form-select { transition: none; }
 }

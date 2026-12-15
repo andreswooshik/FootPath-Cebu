@@ -201,7 +201,7 @@ class CoordinatorSignupTests(TestCase):
 
     def test_license_rejects_oversize(self):
         # Validate at the form level so the size cap is asserted without
-        # allocating a 5 MB payload — a POST round-trip would recompute size
+        # allocating a 50 MB payload — a POST round-trip would recompute size
         # from the real bytes and ignore an overridden .size.
         from accounts.validators import COACH_LICENSE_MAX_BYTES
 

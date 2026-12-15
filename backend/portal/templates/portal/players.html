@@ -1,12 +1,12 @@
 {% extends 'portal/base.html' %}
 {% block title %}Players · FootPath{% endblock %}
-{% block page_title %}<h1 class="text-xl font-bold text-gray-900">Players Roster</h1>{% endblock %}
+{% block page_title %}<h1 class="text-xl font-bold text-gray-900">Player roster</h1>{% endblock %}
 {% block breadcrumb %}<a href="{% url 'portal:dashboard' %}" class="hover:text-gray-900">Home</a> <span aria-hidden="true">/</span> <span>Players</span>{% endblock %}
 
 {% block content %}
 <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
   <span class="inline-flex items-center rounded-full bg-green-100 px-3 py-1 text-sm font-medium text-green-900">
-    <span aria-hidden="true">⚽</span>&nbsp;{{ roster|length }} player{{ roster|length|pluralize }}
+     {% include 'portal/_icon.html' with name='players' %}&nbsp;{{ roster|length }} player{{ roster|length|pluralize }}
   </span>
   <a href="{% url 'portal:create-account' %}#player" class="portal-button-primary portal-button-compact">Add player</a>
 </div>
@@ -40,6 +40,7 @@
   {% endif %}
 </div>
 
+<p class="roster-count" role="status" data-filter-count="players-table"></p>
 <div class="responsive-table">
   <table id="players-table" class="portal-table portal-table-wide">
     <caption>Players in {{ request.user.club.name }} with profile-management actions</caption>
@@ -92,13 +93,14 @@
           <form method="post" action="{% url 'portal:player-photo' profile.user_id %}" enctype="multipart/form-data" class="flex min-w-[18rem] items-center gap-2">
             {% csrf_token %}
             <label class="sr-only" for="photo-{{ profile.user_id }}">Photo for {{ profile.user.get_full_name|default:profile.user.email }}</label>
-            <input id="photo-{{ profile.user_id }}" type="file" name="photo" accept="image/jpeg,image/png,image/webp" required
-                   title="Choose a photo (JPG, PNG or WebP, max 10 MB)"
+            <input id="photo-{{ profile.user_id }}" type="file" name="photo" aria-describedby="photo-limit-{{ profile.user_id }}" accept="image/jpeg,image/png,image/webp" required
+                   title="Choose a photo (JPG, PNG or WebP, max 50 MB)"
                    class="min-w-0 flex-1 text-xs text-gray-600">
             <button type="submit" class="portal-button-secondary portal-button-compact">
               {% if profile.photo_path %}Replace{% else %}Upload{% endif %}
             </button>
           </form>
+          <p id="photo-limit-{{ profile.user_id }}" class="mt-1 text-xs text-gray-500">JPG, PNG or WebP, max 50 MB.</p>
         </td>
         <td class="px-6 py-4 text-sm">
           <form method="post"
@@ -115,13 +117,13 @@
       {% endfor %}
     </tbody>
   </table>
-  <div class="portal-filter-empty" data-filter-empty="players-table" hidden>
+  <div class="portal-filter-empty" role="status" data-filter-empty="players-table" hidden>
     No players match the selected filters.
   </div>
 </div>
 {% else %}
 <div class="rounded-xl border border-gray-200 bg-white px-6 py-16 text-center text-gray-500">
-  <div class="mb-4 text-5xl" aria-hidden="true">⚽</div>
+  <div class="roster-empty-icon">{% include 'portal/_icon.html' with name='players' %}</div>
   <p class="font-semibold text-gray-800">No players yet</p>
   <p class="mt-1 text-sm">Create your first player to begin building the club roster.</p>
   <a href="{% url 'portal:create-account' %}#player" class="portal-button-primary mt-5">Create player</a>

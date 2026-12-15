@@ -27,7 +27,7 @@ There is no separate application-status column. The existing admin derives statu
 
 Flutter uses the existing `file_picker` dependency. `FilePicker.pickFile()` returns a `PlatformFile`; the screen reads its bytes and maps `.jpg`/`.jpeg`, `.png`, or `.pdf` to the matching MIME type. Both the displayed help and client validation use 50 MB (`52428800` bytes).
 
-Django still gives the web portal its existing 5 MB rule. The same `CoordinatorSignupForm`, validator, limited reader, and sanitizer accept a configurable cap, and only `MobileClubRegistrationView` passes 50 MB. Both raw and sanitized sizes are checked. Files retain the existing random object name `coach-licenses/<uuid>.<ext>` inside the private `coach-licenses` bucket, and `Club.coach_license` stores that object path. The storage upload timeout is 120 seconds for larger mobile uploads.
+Django applies the same 50 MB limit to web and mobile registration. Both raw and sanitized sizes are checked. Files retain the existing random object name `coach-licenses/<uuid>.<ext>` inside the private `coach-licenses` bucket, and `Club.coach_license` stores that object path. The storage upload timeout is 120 seconds for larger mobile uploads.
 
 Deployment must configure the existing Supabase bucket's own file-size limit to at least 50 MB. This repository cannot inspect or change the remote bucket setting. `backend/.env.example` now documents that requirement.
 
@@ -50,7 +50,7 @@ This project uses `Navigator` and `MaterialPageRoute`, not GoRouter. Login pushe
 ## Important methods
 
 - `MobileClubRegistrationView.post(request)` in `backend/portal/api_views.py`: accepts multipart data, runs the 50 MB version of the shared form, calls `register_coordinator()`, and returns 201/PENDING or structured field errors.
-- `CoordinatorSignupForm.__init__(..., coach_license_max_bytes)` in `backend/portal/forms.py`: configures the same form for the portal's 5 MB or mobile's 50 MB boundary.
+- `CoordinatorSignupForm.__init__(..., coach_license_max_bytes)` in `backend/portal/forms.py`: configures the same form for the shared 50 MB limit.
 - `validate_coach_license_upload(upload, max_bytes)` and `sanitized_coach_license(upload, max_bytes)` in `backend/accounts/validators.py`: verify extension/MIME/signature, enforce size, remove unsafe metadata or PDF actions, and return the sanitized upload.
 - `read_limited_upload()`, `sanitize_image()`, `sanitize_pdf()`, and `sanitize_document()` in `backend/config/upload_security.py`: enforce the caller's byte cap while preserving the existing fail-closed parsing.
 - `split_coordinator_name(full_name)` and `register_coordinator(...)` in `backend/portal/services.py`: map the portal's one name field to Django first/last names and atomically create the existing pending records.

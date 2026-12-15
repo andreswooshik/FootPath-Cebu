@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:footpath_cebu/presentation/theme/app_theme.dart';
+import 'package:footpath_cebu/presentation/widgets/app_status_chip.dart';
+import 'package:footpath_cebu/presentation/widgets/responsive_content.dart';
 import 'package:footpath_cebu/core/theme/app_motion.dart';
 import 'package:footpath_cebu/core/utils/date_format.dart';
 import 'package:footpath_cebu/domain/entities/dispute.dart';
@@ -19,46 +22,48 @@ class DisputeListScreen extends ConsumerWidget {
     final disputesAsync = ref.watch(disputesProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Disputes')),
-      body: disputesAsync.when(
-        loading: () => const DashboardLoadingState(),
-        error: (e, _) => DashboardErrorState(
-          message: friendlyErrorMessage(
-            e,
-            'Something went wrong loading disputes.',
-          ),
-          onRetry: () => ref.invalidate(disputesProvider),
-        ),
-        data: (listState) {
-          final disputes = listState.items;
-          if (disputes.isEmpty) {
-            return const Center(
-              child: Text('No disputes. Flag one from a player profile.'),
-            );
-          }
-          return RefreshIndicator(
-            onRefresh: () => ref.read(disputesProvider.notifier).refresh(),
-            child: ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: disputes.length + (listState.hasMore ? 1 : 0),
-              separatorBuilder: (_, _) => const SizedBox(height: 8),
-              itemBuilder: (context, index) {
-                if (index == disputes.length) {
-                  return _LoadMoreDisputes(listState: listState);
-                }
-                final dispute = disputes[index];
-                return Card(
-                  child: ListTile(
-                    title: Text(dispute.summary),
-                    subtitle: Text(_subtitle(dispute)),
-                    trailing: DisputeStatusChip(status: dispute.status),
-                    onTap: () => _openThread(context, dispute),
-                  ),
-                ).animateListItem(key: ValueKey(dispute.id), index: index);
-              },
+      body: disputesAsync
+          .when(
+            loading: () => const DashboardLoadingState(),
+            error: (e, _) => DashboardErrorState(
+              message: friendlyErrorMessage(
+                e,
+                'Something went wrong loading disputes.',
+              ),
+              onRetry: () => ref.invalidate(disputesProvider),
             ),
-          );
-        },
-      ),
+            data: (listState) {
+              final disputes = listState.items;
+              if (disputes.isEmpty) {
+                return const Center(
+                  child: Text('No disputes. Flag one from a player profile.'),
+                );
+              }
+              return RefreshIndicator(
+                onRefresh: () => ref.read(disputesProvider.notifier).refresh(),
+                child: ListView.separated(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: disputes.length + (listState.hasMore ? 1 : 0),
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  itemBuilder: (context, index) {
+                    if (index == disputes.length) {
+                      return _LoadMoreDisputes(listState: listState);
+                    }
+                    final dispute = disputes[index];
+                    return Card(
+                      child: ListTile(
+                        title: Text(dispute.summary),
+                        subtitle: Text(_subtitle(dispute)),
+                        trailing: DisputeStatusChip(status: dispute.status),
+                        onTap: () => _openThread(context, dispute),
+                      ),
+                    ).animateListItem(key: ValueKey(dispute.id), index: index);
+                  },
+                ),
+              );
+            },
+          )
+          .inReadingColumn(),
     ).animateScreenEntrance();
   }
 
@@ -134,20 +139,16 @@ class DisputeStatusChip extends StatelessWidget {
   /// Builds the dispute status chip view.
   @override
   Widget build(BuildContext context) {
-    final (color, icon) = switch (status) {
-      DisputeStatus.open => (Colors.red, Icons.flag_outlined),
-      DisputeStatus.underReview => (Colors.orange, Icons.hourglass_top),
-      DisputeStatus.resolved => (Colors.green, Icons.check_circle_outline),
-      DisputeStatus.dismissed => (Colors.blueGrey, Icons.cancel_outlined),
+    final (tone, icon) = switch (status) {
+      DisputeStatus.open => (AppStatusTone.danger, Icons.flag_outlined),
+      DisputeStatus.underReview => (AppStatusTone.pending, Icons.hourglass_top),
+      DisputeStatus.resolved => (
+        AppStatusTone.success,
+        Icons.check_circle_outline,
+      ),
+      DisputeStatus.dismissed => (AppStatusTone.neutral, Icons.cancel_outlined),
     };
-    return Chip(
-      avatar: Icon(icon, color: color, size: 18),
-      label: Text(status.label),
-      labelStyle: TextStyle(color: color, fontWeight: FontWeight.w600),
-      backgroundColor: color.withValues(alpha: 0.12),
-      side: BorderSide(color: color),
-      visualDensity: VisualDensity.compact,
-    );
+    return AppStatusChip(label: status.label, tone: tone, icon: icon);
   }
 }
 
@@ -244,7 +245,7 @@ class _DisputeThreadSheetState extends ConsumerState<_DisputeThreadSheet> {
                 formatFullDate(dispute.createdAt),
               ].join(' · '),
               style: theme.textTheme.bodySmall?.copyWith(
-                color: Colors.grey.shade600,
+                color: AppColors.muted,
               ),
             ),
             if (dispute.detail != null) ...[

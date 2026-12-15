@@ -17,14 +17,14 @@ class PrivacyPinPanel extends StatelessWidget {
       builder: (context, constraints) {
         final isTablet = constraints.maxWidth >= 600;
         final horizontalPadding = isTablet ? 32.0 : 16.0;
-        final cardPadding = isTablet ? 36.0 : 22.0;
+        final cardPadding = isTablet ? 28.0 : 16.0;
 
         return SafeArea(
           child: SingleChildScrollView(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: EdgeInsets.fromLTRB(
               horizontalPadding,
-              isTablet ? 32 : 20,
+              isTablet ? 28 : 12,
               horizontalPadding,
               24,
             ),
@@ -68,32 +68,23 @@ class PrivacyPinHeader extends StatelessWidget {
 
     return Column(
       children: [
-        Container(
-          width: 68,
-          height: 68,
-          decoration: BoxDecoration(
-            color: colors.primaryContainer,
-            borderRadius: BorderRadius.circular(22),
-          ),
-          child: Icon(icon, size: 34, color: colors.onPrimaryContainer),
-        ),
-        const SizedBox(height: 18),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: colors.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(99),
-          ),
-          child: Text(
-            badgeLabel,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: colors.onSurfaceVariant,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.9,
+        Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 6,
+          children: [
+            Icon(icon, size: 20, color: colors.primary),
+            Text(
+              badgeLabel,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: colors.primary,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1,
+              ),
             ),
-          ),
+          ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         Text(
           title,
           textAlign: TextAlign.center,
@@ -167,7 +158,7 @@ class _PrivacyPinFieldState extends State<PrivacyPinField> {
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 320),
           child: SizedBox(
-            height: 60,
+            height: 52,
             child: Stack(
               fit: StackFit.expand,
               children: [
@@ -329,7 +320,7 @@ class PrivacyPinGuidance extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: colors.primaryContainer.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -340,7 +331,7 @@ class PrivacyPinGuidance extends StatelessWidget {
             child: Text(
               isChange
                   ? 'Use 4–6 digits. Choose a PIN that is different from your current PIN.'
-                  : 'Use 4–6 digits that your household can remember. Avoid birthdays and simple patterns.',
+                  : 'Use 4–6 digits. Avoid birthdays and simple patterns.',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: colors.onPrimaryContainer,
                 height: 1.4,

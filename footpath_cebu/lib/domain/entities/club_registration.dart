@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 
-const int mobileCoachLicenseMaxBytes = 50 * 1024 * 1024;
+import 'package:footpath_cebu/domain/entities/upload_limits.dart';
+
+const int mobileCoachLicenseMaxBytes = UploadLimits.bytes;
 
 class CoachLicenseUpload {
   const CoachLicenseUpload({

@@ -77,7 +77,7 @@ class ApiRequestConfigurationException extends ApiException {
 
 /// Authenticated HTTP boundary shared by every live REST repository.
 ///
-/// It owns token injection, a uniform timeout, safe server-error extraction,
+/// It owns token injection, request and file transfer timeouts, safe server-error extraction,
 /// and an explicit opt-in cache fallback for GET requests that fail before any
 /// HTTP response is received. Authenticated responses are never persisted by
 /// default. HTTP 4xx/5xx responses always throw and never use a stale value.
@@ -87,6 +87,7 @@ class AuthenticatedApiClient {
     ApiGetCache? cache,
     ApiIdentityProvider? identityProvider,
     this.timeout = const Duration(seconds: 15),
+    this.transferTimeout = const Duration(minutes: 2),
   }) : _httpClient = httpClient ?? http.Client(),
        _cache = cache ?? ApiGetCache.shared,
        _identityProvider = identityProvider ?? _firebaseIdentity;
@@ -99,6 +100,7 @@ class AuthenticatedApiClient {
   final ApiGetCache _cache;
   final ApiIdentityProvider _identityProvider;
   final Duration timeout;
+  final Duration transferTimeout;
 
   /// Reads one bounded collection page. The offset is transport metadata and
   /// stays in the data layer; repositories map this result to domain values.
@@ -226,9 +228,11 @@ class AuthenticatedApiClient {
     bool cache = false,
     bool cacheFirst = false,
     bool forceRefreshToken = false,
+    Duration? requestTimeout,
   }) => _request(
     'GET',
     path,
+    requestTimeout: requestTimeout,
     headers: headers,
     expectedStatuses: expectedStatuses,
     cacheGet: cache,
@@ -306,6 +310,8 @@ class AuthenticatedApiClient {
     required String filename,
     required String contentType,
     Map<String, String> fields = const {},
+    Map<String, String> headers = const {},
+    bool replace = false,
     Set<int> expectedStatuses = const {200},
     bool forceRefreshToken = false,
   }) async {
@@ -334,7 +340,8 @@ class AuthenticatedApiClient {
     }
 
     _ensureIdentity(identity.uid);
-    final request = http.MultipartRequest('POST', uri)
+    final request = http.MultipartRequest(replace ? 'PUT' : 'POST', uri)
+      ..headers.addAll(headers)
       ..followRedirects = false
       ..headers['Authorization'] = 'Bearer $token'
       ..fields.addAll(fields)
@@ -352,7 +359,7 @@ class AuthenticatedApiClient {
       response = await (() async {
         final streamed = await _httpClient.send(request);
         return http.Response.fromStream(streamed);
-      })().timeout(timeout);
+      })().timeout(transferTimeout);
     } on TimeoutException {
       throw const ApiNetworkException('The server took too long to respond.');
     } on SocketException {
@@ -387,6 +394,7 @@ class AuthenticatedApiClient {
     required Map<String, String> headers,
     Object? body,
     required Set<int> expectedStatuses,
+    Duration? requestTimeout,
     bool cacheGet = false,
     bool cacheFirst = false,
     bool forceRefreshToken = false,
@@ -451,7 +459,7 @@ class AuthenticatedApiClient {
       response = await (() async {
         final streamed = await _httpClient.send(request);
         return http.Response.fromStream(streamed);
-      })().timeout(timeout);
+      })().timeout(requestTimeout ?? timeout);
     } on TimeoutException {
       return _networkFallback(
         identity.uid,

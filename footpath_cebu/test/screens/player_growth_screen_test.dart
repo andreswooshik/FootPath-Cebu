@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:footpath_cebu/presentation/theme/app_theme.dart';
 import 'package:footpath_cebu/core/di/providers.dart';
 import 'package:footpath_cebu/data/repositories/mock_growth_repository.dart';
 import 'package:footpath_cebu/domain/entities/football_match.dart';
@@ -142,9 +143,15 @@ void main() {
       expect(find.text(label), findsOneWidget);
     }
     final tabBar = tester.widget<TabBar>(find.byType(TabBar));
-    expect(tabBar.labelColor, Colors.black);
-    expect(tabBar.unselectedLabelColor, const Color(0xFF31453E));
-    expect(tabBar.indicatorColor, Colors.white);
+    expect(tabBar.labelColor, AppColors.teal);
+    expect(tabBar.unselectedLabelColor, AppColors.muted);
+    expect(tabBar.indicatorColor, AppColors.teal);
+    for (final color in [tabBar.labelColor!, tabBar.unselectedLabelColor!]) {
+      expect(
+        1.05 / (color.computeLuminance() + 0.05),
+        greaterThanOrEqualTo(4.5),
+      );
+    }
     expect(find.text('Last 10 overview'), findsOneWidget);
     expect(find.text('Technical training'), findsOneWidget);
     expect(find.text('Insufficient data'), findsWidgets);

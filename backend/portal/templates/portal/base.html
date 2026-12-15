@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0F6B4E">
+  <meta name="theme-color" content="#073D35">
   <title>{% block title %}FootPath — Club Portal{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'portal/tailwind.css' %}">
   <link rel="stylesheet" href="{% static 'portal/portal.css' %}">
@@ -13,9 +13,9 @@
 <a class="skip-link" href="#main-content">Skip to main content</a>
 
 <div class="min-h-screen lg:h-screen lg:overflow-hidden lg:flex">
-  <header class="sticky top-0 z-30 flex items-center justify-between gap-4 bg-[var(--fp-green-dark)] px-4 py-3 text-white shadow-sm lg:hidden">
+  <header class="portal-masthead sticky top-0 z-30 flex items-center justify-between gap-4 bg-[var(--fp-green-dark)] px-4 py-3 text-white shadow-sm lg:hidden">
     <a href="{% url 'portal:dashboard' %}" class="flex min-w-0 items-center gap-2 rounded-md font-bold">
-      <span aria-hidden="true">⚽</span>
+      <span class="portal-brand">{% include 'portal/_icon.html' with name='ball' %}</span>
       <span class="truncate">FootPath</span>
     </a>
     <button type="button"
@@ -40,7 +40,7 @@
     <div class="border-b border-white/20 p-5 lg:p-6">
       <div class="min-w-0">
         <a href="{% url 'portal:dashboard' %}" class="inline-flex items-center gap-2 rounded-md text-2xl font-bold text-white">
-          <span aria-hidden="true">⚽</span>
+          <span class="portal-brand">{% include 'portal/_icon.html' with name='ball' %}</span>
           <span>FootPath</span>
         </a>
         <div class="mt-0.5 text-xs text-white/80">Club Portal</div>
@@ -54,34 +54,34 @@
       <a href="{% url 'portal:dashboard' %}"
          {% if request.resolver_match.url_name == 'dashboard' %}aria-current="page"{% endif %}
          class="portal-nav-link {% if request.resolver_match.url_name == 'dashboard' %}portal-nav-link-active{% endif %}">
-        Dashboard
+        {% include 'portal/_icon.html' with name='dashboard' %} Dashboard
       </a>
 
       {% if user.role == 'COORDINATOR' %}
         <a href="{% url 'portal:create-account' %}"
            {% if request.resolver_match.url_name == 'create-account' %}aria-current="page"{% endif %}
            class="portal-nav-link {% if request.resolver_match.url_name == 'create-account' %}portal-nav-link-active{% endif %}">
-          Create Accounts
+          {% include 'portal/_icon.html' with name='add' %} Create Accounts
         </a>
         <a href="{% url 'portal:players' %}"
            {% if request.resolver_match.url_name == 'players' %}aria-current="page"{% endif %}
            class="portal-nav-link {% if request.resolver_match.url_name == 'players' %}portal-nav-link-active{% endif %}">
-          Players
+          {% include 'portal/_icon.html' with name='players' %} Players
         </a>
         <a href="{% url 'portal:coaches' %}"
            {% if request.resolver_match.url_name == 'coaches' %}aria-current="page"{% endif %}
            class="portal-nav-link {% if request.resolver_match.url_name == 'coaches' %}portal-nav-link-active{% endif %}">
-          Coaches
+          {% include 'portal/_icon.html' with name='coaches' %} Coaches
         </a>
         <a href="{% url 'portal:guardians' %}"
            {% if request.resolver_match.url_name == 'guardians' %}aria-current="page"{% endif %}
            class="portal-nav-link {% if request.resolver_match.url_name == 'guardians' %}portal-nav-link-active{% endif %}">
-          Guardians
+          {% include 'portal/_icon.html' with name='guardians' %} Guardians
         </a>
         <a href="{% url 'portal:tournaments' %}"
            {% if request.resolver_match.url_name == 'tournaments' or request.resolver_match.url_name == 'tournament-detail' or request.resolver_match.url_name == 'tournament-fixture-edit' or request.resolver_match.url_name == 'tournament-fixture-result' %}aria-current="page"{% endif %}
            class="portal-nav-link {% if request.resolver_match.url_name == 'tournaments' or request.resolver_match.url_name == 'tournament-detail' or request.resolver_match.url_name == 'tournament-fixture-edit' or request.resolver_match.url_name == 'tournament-fixture-result' %}portal-nav-link-active{% endif %}">
-          Tournaments
+          {% include 'portal/_icon.html' with name='tournaments' %} Tournaments
         </a>
       {% endif %}
     </nav>
@@ -96,7 +96,7 @@
     </div>
   </aside>
 
-  <div class="min-w-0 flex-1 lg:flex lg:h-screen lg:flex-col lg:overflow-hidden">
+  <div class="portal-workspace min-w-0 flex-1 lg:flex lg:h-screen lg:flex-col lg:overflow-hidden">
     <header class="flex min-h-[73px] flex-shrink-0 items-center justify-between gap-4 border-b border-gray-200 bg-white px-4 py-3 sm:px-6 lg:px-8 lg:py-4">
       {% block page_title %}<h1 class="text-xl font-bold text-gray-900">Dashboard</h1>{% endblock %}
       <nav class="hidden text-sm text-gray-500 sm:block" aria-label="Breadcrumb">

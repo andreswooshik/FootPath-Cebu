@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:footpath_cebu/presentation/widgets/schedule_controls.dart';
+import 'package:footpath_cebu/presentation/widgets/responsive_content.dart';
 import 'package:footpath_cebu/presentation/widgets/attendance_sync_button.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -176,20 +178,15 @@ class _TrainingScheduleScreenState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Training Schedule',
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  "Manage your squad's development drills and "
-                  'tactical sessions.',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                const SizedBox(height: 14),
-
-                const SizedBox(height: 14),
-                _ScheduleTabs(
+                if (MediaQuery.sizeOf(context).height >= 480 &&
+                    MediaQuery.textScalerOf(context).scale(1) <= 1.4) ...[
+                  Text(
+                    'Training Schedule',
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                ScheduleTabs(
                   showPast: _showPast,
                   onChanged: (past) => setState(() => _showPast = past),
                 ),
@@ -198,7 +195,7 @@ class _TrainingScheduleScreenState
           ),
           Expanded(child: _buildBody()),
         ],
-      ),
+      ).inReadingColumn(),
       floatingActionButton: FloatingActionButton(
         onPressed: _openScheduleForm,
         tooltip: 'Schedule new session',
@@ -230,22 +227,23 @@ class _TrainingScheduleScreenState
               ref.read(trainingSessionPageProvider(period).notifier).refresh(),
           child: ListView.builder(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
             itemCount: list.length + 1,
             itemBuilder: (context, i) {
               if (i == list.length) {
                 if (list.isEmpty && !page.hasMore) {
-                  return Padding(
-                    padding: const EdgeInsets.only(top: 120),
-                    child: Text(
-                      _showPast
-                          ? 'No past sessions yet.'
-                          : 'No upcoming sessions. Schedule one to get started.',
-                      textAlign: TextAlign.center,
-                    ),
+                  return DashboardEmptyState(
+                    icon: Icons.event_available_outlined,
+                    title: _showPast
+                        ? 'No past sessions yet.'
+                        : 'No upcoming sessions. Schedule one to get started.',
+                    message: _showPast
+                        ? 'Completed sessions will appear here.'
+                        : 'Pull down to refresh the schedule.',
+                    compact: true,
                   );
                 }
-                return _LoadMoreSessions(period: period, page: page);
+                return LoadMoreSessions(period: period, page: page);
               }
               final session = list[i];
               // A visible card warms its saved-attendance request before the
@@ -275,115 +273,6 @@ class _TrainingScheduleScreenState
           ),
         );
       },
-    );
-  }
-}
-
-class _LoadMoreSessions extends ConsumerWidget {
-  const _LoadMoreSessions({required this.period, required this.page});
-
-  final TrainingSessionPeriod period;
-  final TrainingSessionPageState page;
-
-  /// Builds the load more sessions view.
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    if (page.isLoadingMore) {
-      return const Padding(
-        padding: EdgeInsets.all(20),
-        child: Center(child: CircularProgressIndicator()),
-      );
-    }
-    if (page.loadMoreError != null) {
-      return Column(
-        children: [
-          const Text('Could not load more sessions.'),
-          TextButton(
-            onPressed: () => ref
-                .read(trainingSessionPageProvider(period).notifier)
-                .loadMore(),
-            child: const Text('Try again'),
-          ),
-        ],
-      );
-    }
-    if (!page.hasMore) return const SizedBox.shrink();
-    return Center(
-      child: OutlinedButton(
-        onPressed: () =>
-            ref.read(trainingSessionPageProvider(period).notifier).loadMore(),
-        child: const Text('Load more'),
-      ),
-    );
-  }
-}
-
-/// The Upcoming / Past Sessions segmented toggle.
-class _ScheduleTabs extends StatelessWidget {
-  const _ScheduleTabs({required this.showPast, required this.onChanged});
-
-  final bool showPast;
-  final ValueChanged<bool> onChanged;
-
-  /// Builds the schedule tabs view.
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: _TabButton(
-            label: 'Upcoming',
-            selected: !showPast,
-            onTap: () => onChanged(false),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _TabButton(
-            label: 'Past Sessions',
-            selected: showPast,
-            onTap: () => onChanged(true),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _TabButton extends StatelessWidget {
-  const _TabButton({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  /// Builds the tab button view.
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Material(
-      color: selected ? cs.primary : cs.surfaceContainerHighest,
-      borderRadius: BorderRadius.circular(10),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          child: Center(
-            child: Text(
-              label,
-              style: TextStyle(
-                color: selected ? cs.onPrimary : cs.onSurfaceVariant,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

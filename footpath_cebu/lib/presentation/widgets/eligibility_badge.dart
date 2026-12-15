@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import 'package:footpath_cebu/domain/entities/player.dart';
+import 'package:footpath_cebu/presentation/widgets/app_status_chip.dart';
+import 'package:footpath_cebu/presentation/theme/app_theme.dart';
 
 /// Privacy-safe eligibility copy shared by player, guardian, and coach views.
 /// It describes only the approved status flag and never infers school details.
@@ -24,21 +26,25 @@ class EligibilityBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = !applicable
-        ? Colors.grey
+    final tone = !applicable
+        ? AppStatusTone.neutral
         : switch (status) {
-            EligibilityStatus.eligible => Colors.green,
-            EligibilityStatus.notEligible => Colors.red,
-            EligibilityStatus.pending => Colors.orange,
-            EligibilityStatus.academicWarning => Colors.amber.shade800,
+            EligibilityStatus.eligible => AppStatusTone.success,
+            EligibilityStatus.notEligible => AppStatusTone.danger,
+            EligibilityStatus.pending => AppStatusTone.pending,
+            EligibilityStatus.academicWarning => AppStatusTone.warning,
           };
 
-    return Chip(
-      label: Text(applicable ? status.label : 'Eligibility N/A'),
-      labelStyle: TextStyle(color: color, fontWeight: FontWeight.w600),
-      backgroundColor: color.withValues(alpha: 0.12),
-      side: BorderSide(color: color),
-      visualDensity: VisualDensity.compact,
+    return AppStatusChip(
+      label: applicable ? status.label : 'Eligibility N/A',
+      tone: tone,
     );
   }
 }
+
+Color eligibilityColor(EligibilityStatus status) => switch (status) {
+  EligibilityStatus.eligible => AppColors.teal,
+  EligibilityStatus.notEligible => AppColors.danger,
+  EligibilityStatus.pending => AppColors.warning,
+  EligibilityStatus.academicWarning => AppColors.coral,
+};

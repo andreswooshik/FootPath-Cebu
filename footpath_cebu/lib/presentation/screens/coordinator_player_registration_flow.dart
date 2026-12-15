@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:footpath_cebu/presentation/theme/app_theme.dart';
 import 'package:footpath_cebu/domain/entities/club_member.dart';
 import 'package:footpath_cebu/domain/entities/member_registration.dart';
 import 'package:footpath_cebu/presentation/providers/club_member_providers.dart';
@@ -84,7 +85,9 @@ class _CoordinatorPlayerRegistrationFlowState
           ),
         ),
         body: ResponsiveContent(
+          maxWidth: AppLayout.formWidth,
           child: ListView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.all(16),
             children: [
               if (state.isBusy) const LinearProgressIndicator(),
@@ -184,6 +187,7 @@ class _GuardianSearch extends ConsumerStatefulWidget {
   final String initialQuery;
   final String? selectedId;
   final ValueChanged<ClubMember> onSelected;
+
   /// Creates the mutable state used by this view.
   @override
   ConsumerState<_GuardianSearch> createState() => _GuardianSearchState();
@@ -191,6 +195,7 @@ class _GuardianSearch extends ConsumerStatefulWidget {
 
 class _GuardianSearchState extends ConsumerState<_GuardianSearch> {
   late final _search = TextEditingController(text: widget.initialQuery);
+
   /// Releases resources owned by this view when it leaves the widget tree.
   @override
   void dispose() {
@@ -287,6 +292,7 @@ class _Review extends StatelessWidget {
   final RegistrationState state;
   final VoidCallback onSubmit;
   final MemberRegistrationResult? createdGuardian;
+
   /// Builds the review view.
   @override
   Widget build(BuildContext context) {
@@ -336,6 +342,7 @@ class _Success extends StatelessWidget {
   const _Success({required this.state, this.createdGuardian});
   final RegistrationState state;
   final MemberRegistrationResult? createdGuardian;
+
   /// Builds the success view.
   @override
   Widget build(BuildContext context) {

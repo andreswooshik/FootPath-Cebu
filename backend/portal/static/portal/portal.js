@@ -2,43 +2,45 @@
   const sidebar = document.querySelector('[data-mobile-sidebar]');
   const overlay = document.querySelector('[data-mobile-menu-overlay]');
   const openButton = document.querySelector('[data-mobile-menu-toggle]');
-  const closeButton = document.querySelector('[data-mobile-menu-close]');
+  const workspace = document.querySelector('.portal-workspace');
+  if (!sidebar || !overlay || !openButton || !workspace) return;
 
-  if (!sidebar || !overlay || !openButton) return;
-
-  // Synchronizes drawer visibility, scrolling, focus, and accessibility state.
-  const setOpen = (open) => {
-    sidebar.classList.toggle('-translate-x-full', !open);
-    overlay.classList.toggle('hidden', !open);
-    openButton.setAttribute('aria-expanded', String(open));
-    document.body.classList.toggle('overflow-hidden', open);
-
-    if (open) {
-      sidebar.querySelector('a')?.focus();
-    } else if (window.innerWidth < 1024) {
-      openButton.focus();
-    }
+  const desktop = window.matchMedia('(min-width: 1024px)');
+  const masthead = openButton.closest('header');
+  const setOpen = (open, restoreFocus = false) => {
+    const drawer = open && !desktop.matches;
+    sidebar.classList.toggle('-translate-x-full', !drawer);
+    sidebar.inert = !desktop.matches && !drawer;
+    workspace.inert = drawer;
+    masthead.inert = drawer;
+    overlay.classList.toggle('hidden', !drawer);
+    openButton.setAttribute('aria-expanded', String(drawer));
+    document.body.classList.toggle('overflow-hidden', drawer);
+    if (drawer) (sidebar.querySelector('[aria-current="page"]') || sidebar.querySelector('a'))?.focus();
+    else if (restoreFocus && !desktop.matches) openButton.focus();
   };
 
   openButton.addEventListener('click', () => setOpen(true));
-  closeButton?.addEventListener('click', () => setOpen(false));
-  overlay.addEventListener('click', () => setOpen(false));
-
+  overlay.addEventListener('click', () => setOpen(false, true));
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && openButton.getAttribute('aria-expanded') === 'true') {
-      setOpen(false);
+    if (openButton.getAttribute('aria-expanded') !== 'true') return;
+    if (event.key === 'Escape') setOpen(false, true);
+    if (event.key !== 'Tab') return;
+    const items = [...sidebar.querySelectorAll('a[href], button:enabled')];
+    const first = items[0];
+    const last = items.at(-1);
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
     }
   });
-
-  window.addEventListener('resize', () => {
-    if (window.innerWidth >= 1024) {
-      overlay.classList.add('hidden');
-      openButton.setAttribute('aria-expanded', 'false');
-      document.body.classList.remove('overflow-hidden');
-    } else {
-      sidebar.classList.add('-translate-x-full');
-    }
-  });
+  // Only crossing the breakpoint closes the menu. Changes to browser chrome
+  // and the on-screen keyboard can also generate resize events on phones.
+  desktop.addEventListener('change', () => setOpen(false, sidebar.contains(document.activeElement)));
+  setOpen(false);
 })();
 
 (() => {
@@ -154,6 +156,21 @@
 (() => {
   const tables = new Map();
 
+  document.querySelectorAll('.portal-table').forEach((table) => {
+    const headings = [...table.querySelectorAll('thead th')].map((th) => th.textContent.trim());
+    table.querySelectorAll('[data-filter-row]').forEach((row) => {
+      [...row.cells].forEach((cell, index) => {
+        if (!index || !headings[index]) return;
+        const label = document.createElement('span');
+        label.className = 'roster-field';
+        label.setAttribute('aria-hidden', 'true');
+        label.textContent = headings[index];
+        cell.prepend(label);
+      });
+    });
+    table.classList.add('roster-ready');
+  });
+
   // Keeps independent search and filter selections for each portal table.
   const getTableState = (targetId) => {
     if (!tables.has(targetId)) {
@@ -184,6 +201,8 @@
 
     const emptyState = document.querySelector(`[data-filter-empty="${targetId}"]`);
     if (emptyState) emptyState.hidden = visible !== 0;
+    const count = document.querySelector(`[data-filter-count="${targetId}"]`);
+    if (count) count.textContent = visible === rows.length ? '' : `Showing ${visible} of ${rows.length}`;
   };
 
   document.querySelectorAll('[data-table-search]').forEach((input) => {

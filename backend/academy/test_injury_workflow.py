@@ -1,15 +1,18 @@
 from datetime import date, timedelta
 from unittest.mock import patch
 
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 from rest_framework.test import APITestCase
 
 from accounts.models import Club, GuardianLink, Roles, User
+from test_uploads import jpeg_bytes, pdf_bytes
 
 from .models import (
     AgeTier,
     AuditLog,
     FootballMatch,
+    InjuryAttachment,
     InjuryRecord,
     InjuryReportStatus,
     InjuryStatus,
@@ -17,6 +20,8 @@ from .models import (
     InjuryUpdateReviewStatus,
     PlayerProfile,
 )
+from .pin_service import set_pin
+from .player_unlock import issue_player_unlock
 
 
 def _club(name):
@@ -102,6 +107,108 @@ class InjuryConfirmationWorkflowTests(APITestCase):
         self.assertEqual(response.status_code, 200, response.data)
         record.refresh_from_db()
         return record
+
+    def _attach(self, data=None, kind='application/pdf'):
+        upload = SimpleUploadedFile(
+            'private-certificate.pdf', data or pdf_bytes(), content_type=kind
+        )
+        return self.client.post(
+            reverse('injuries'), self._payload(attachment=upload), format='multipart'
+        )
+
+    def test_private_certificate_is_retrieved_separately_with_report_permissions(self):
+        self.client.force_authenticate(self.player)
+        response = self._attach()
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(response.data['attachmentType'], 'application/pdf')
+        self.assertTrue(response.data['canManageAttachment'])
+        self.assertNotIn('private-certificate', str(response.data))
+        self.assertNotIn('attachment', response.data)
+        pk = response.data['id']
+        url = reverse('injury-attachment', args=[pk])
+        self.client.force_authenticate(self.coordinator)
+        self.assertFalse(self.client.get(reverse('injuries')).data[0]['canManageAttachment'])
+        download = self.client.get(url)
+        self.assertEqual(download.status_code, 200)
+        self.assertTrue(download.content.startswith(b'%PDF-'))
+        self.assertEqual(download['Content-Type'], 'application/pdf')
+        self.assertIn('no-store', download['Cache-Control'])
+        for outsider in (self.other_coordinator, self.other_coach, self.other_player):
+            self.client.force_authenticate(outsider)
+            self.assertEqual(self.client.get(url).status_code, 403)
+        set_pin(self.player, '5927')
+        self.client.force_authenticate(self.guardian)
+        self.assertEqual(self.client.get(url).status_code, 403)
+        token = issue_player_unlock(self.guardian.id, self.player.id)
+        self.assertEqual(self.client.get(url, HTTP_X_PLAYER_UNLOCK=token).status_code, 200)
+
+    def test_only_pending_reporter_changes_attachment_and_edits_preserve_it(self):
+        self.client.force_authenticate(self.coach)
+        pk = self._attach().data['id']
+        url = reverse('injury-detail', args=[pk])
+        download = reverse('injury-attachment', args=[pk])
+        self.client.force_authenticate(self.coordinator)
+        self.assertEqual(
+            self.client.put(url, {'removeAttachment': True}, format='json').status_code, 400
+        )
+        edited = self.client.put(url, {'notes': 'Reviewed'}, format='json')
+        self.assertEqual(edited.data['attachmentType'], 'application/pdf')
+        self.client.force_authenticate(self.coach)
+        image = SimpleUploadedFile('photo.jpg', jpeg_bytes(), content_type='image/jpeg')
+        result = self.client.put(url, {'attachment': image}, format='multipart')
+        self.assertEqual(result.status_code, 200, result.data)
+        self.assertEqual(result.data['attachmentType'], 'image/jpeg')
+        self.assertEqual(self.client.get(download)['Content-Type'], 'image/jpeg')
+        removed = self.client.put(url, {'removeAttachment': True}, format='json')
+        self.assertIsNone(removed.data['attachmentType'])
+        self.assertEqual(self.client.get(download).status_code, 404)
+        self.assertFalse(InjuryAttachment.objects.exists())
+
+    def test_confirmed_attachment_is_locked_even_for_reporting_coordinator(self):
+        self.client.force_authenticate(self.coordinator)
+        pk = self._attach().data['id']
+        self._confirm(InjuryRecord.objects.get(pk=pk))
+        url = reverse('injury-detail', args=[pk])
+        self.assertFalse(self.client.get(url).data['canManageAttachment'])
+        result = self.client.put(url, {'removeAttachment': True}, format='json')
+        self.assertEqual(result.status_code, 400)
+        self.assertTrue(InjuryAttachment.objects.exists())
+
+    def test_rejected_attachment_hidden_from_nonreporting_coach(self):
+        self.client.force_authenticate(self.player)
+        pk = self._attach().data['id']
+        InjuryRecord.objects.filter(pk=pk).update(review_status=InjuryReportStatus.REJECTED)
+        url = reverse('injury-attachment', args=[pk])
+        self.assertEqual(self.client.get(url).status_code, 200)
+        self.client.force_authenticate(self.coach)
+        self.assertEqual(self.client.get(url).status_code, 403)
+
+    def test_invalid_or_multiple_uploads_leave_no_report(self):
+        self.client.force_authenticate(self.player)
+        for data, kind in [(b'not a photo', 'image/png'), (b'invalid', 'text/plain')]:
+            result = self._attach(data, kind)
+            self.assertEqual(result.status_code, 400)
+            self.assertIn('attachment', result.data)
+        uploads = [SimpleUploadedFile('file.pdf', pdf_bytes(), 'application/pdf') for _ in range(2)]
+        result = self.client.post(
+            reverse('injuries'), self._payload(attachment=uploads), format='multipart'
+        )
+        self.assertEqual(result.status_code, 400)
+        self.assertFalse(InjuryRecord.objects.exists())
+
+    def test_large_upload_is_sanitized_and_withdrawing_removes_attachment(self):
+        self.client.force_authenticate(self.guardian)
+        limit = 50 * 1024 * 1024
+        response = self._attach(jpeg_bytes().ljust(limit, b' '), 'image/jpeg')
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertLess(len(InjuryAttachment.objects.get().content), 1024)
+        url = reverse('injury-detail', args=[response.data['id']])
+        self.assertEqual(self.client.delete(url).status_code, 204)
+        self.assertFalse(InjuryAttachment.objects.exists())
+        response = self._attach(jpeg_bytes().ljust(limit + 1, b' '), 'image/jpeg')
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('50 MB', str(response.data))
+        self.assertFalse(InjuryRecord.objects.exists())
 
     def test_review_rolls_back_when_audit_write_fails(self):
         record = self._report()

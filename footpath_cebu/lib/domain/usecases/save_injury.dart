@@ -10,6 +10,13 @@ class SaveInjury {
 
   final InjuryWriter _repository;
 
-  Future<InjuryRecord> call(InjuryRecord record) =>
-      _repository.saveInjury(record);
+  Future<InjuryRecord> call(
+    InjuryRecord record, {
+    InjuryUpload? attachment,
+    bool removeAttachment = false,
+  }) => _repository.saveInjury(
+    record,
+    attachment: attachment,
+    removeAttachment: removeAttachment,
+  );
 }

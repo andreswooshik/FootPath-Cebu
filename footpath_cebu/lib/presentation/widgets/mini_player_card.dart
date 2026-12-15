@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:footpath_cebu/presentation/widgets/eligibility_badge.dart';
 import 'package:footpath_cebu/core/theme/app_motion.dart';
 import 'package:footpath_cebu/domain/entities/age_tier.dart';
 import 'package:footpath_cebu/domain/entities/player.dart';
@@ -79,7 +80,7 @@ class MiniPlayerCard extends StatelessWidget {
                               width: 8,
                               height: 8,
                               decoration: BoxDecoration(
-                                color: _eligibilityColor(player.eligibility),
+                                color: eligibilityColor(player.eligibility),
                                 shape: BoxShape.circle,
                               ),
                             ),
@@ -124,13 +125,3 @@ class MiniPlayerCard extends StatelessWidget {
     );
   }
 }
-
-// Semantic status scale shared with the other eligibility indicators
-// (player/guardian dashboards, profile) — kept separate from the teal/coral
-// brand palette so a status dot never reads as brand chrome.
-Color _eligibilityColor(EligibilityStatus status) => switch (status) {
-  EligibilityStatus.eligible => Colors.green,
-  EligibilityStatus.notEligible => Colors.red,
-  EligibilityStatus.pending => Colors.orange,
-  EligibilityStatus.academicWarning => Colors.amber.shade800,
-};

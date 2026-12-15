@@ -373,9 +373,9 @@ class _AttendanceSelector extends StatelessWidget {
   final ValueChanged<AttendanceStatus?>? onChanged;
 
   static const _colors = {
-    AttendanceStatus.present: Colors.green,
-    AttendanceStatus.absent: Colors.red,
-    AttendanceStatus.excused: Colors.blueGrey,
+    AttendanceStatus.present: AppColors.teal,
+    AttendanceStatus.absent: AppColors.danger,
+    AttendanceStatus.excused: AppColors.muted,
   };
 
   static const _icons = {

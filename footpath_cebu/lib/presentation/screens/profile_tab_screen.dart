@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'package:footpath_cebu/domain/entities/upload_limits.dart';
+import 'package:footpath_cebu/presentation/widgets/responsive_content.dart';
 import 'package:footpath_cebu/core/di/providers.dart';
 import 'package:footpath_cebu/core/theme/app_motion.dart';
 import 'package:footpath_cebu/domain/entities/age_tier.dart';
@@ -171,177 +173,217 @@ class ProfileTabScreen extends ConsumerWidget {
         automaticallyImplyLeading: false,
         title: const Text('Profile'),
       ),
-      body: isGuardian && !showGuardianPlayerDetails
-          ? _guardianBody(context, ref)
-          : PlayerPrivacyGate(
-              player: player,
-              isGuardian: isGuardian,
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  Center(
-                    child: Column(
-                      children: [
-                        _PlayerAvatar(player: player),
-                        if (!isGuardian) ...[
-                          const SizedBox(height: 8),
-                          TextButton.icon(
-                            key: const Key('upload-own-player-photo'),
-                            onPressed:
-                                ref
-                                    .watch(playerPhotoControllerProvider)
-                                    .isLoading
-                                ? null
-                                : () => _pickAndUploadOwnPhoto(context, ref),
-                            icon:
-                                ref
-                                    .watch(playerPhotoControllerProvider)
-                                    .isLoading
-                                ? const SizedBox.square(
-                                    dimension: 16,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
+      body:
+          (isGuardian && !showGuardianPlayerDetails
+                  ? _guardianBody(context, ref)
+                  : PlayerPrivacyGate(
+                      player: player,
+                      isGuardian: isGuardian,
+                      child: ListView(
+                        padding: const EdgeInsets.all(16),
+                        children: [
+                          Center(
+                            child: Column(
+                              children: [
+                                _PlayerAvatar(player: player),
+                                if (!isGuardian) ...[
+                                  const SizedBox(height: 8),
+                                  TextButton.icon(
+                                    key: const Key('upload-own-player-photo'),
+                                    onPressed:
+                                        ref
+                                            .watch(
+                                              playerPhotoControllerProvider,
+                                            )
+                                            .isLoading
+                                        ? null
+                                        : () => _pickAndUploadOwnPhoto(
+                                            context,
+                                            ref,
+                                          ),
+                                    icon:
+                                        ref
+                                            .watch(
+                                              playerPhotoControllerProvider,
+                                            )
+                                            .isLoading
+                                        ? const SizedBox.square(
+                                            dimension: 16,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                            ),
+                                          )
+                                        : const Icon(
+                                            Icons.add_a_photo_outlined,
+                                          ),
+                                    label: Text(
+                                      ref
+                                              .watch(
+                                                playerPhotoControllerProvider,
+                                              )
+                                              .isLoading
+                                          ? 'Uploading photo...'
+                                          : 'Update profile photo',
                                     ),
-                                  )
-                                : const Icon(Icons.add_a_photo_outlined),
-                            label: Text(
-                              ref.watch(playerPhotoControllerProvider).isLoading
-                                  ? 'Uploading photo...'
-                                  : 'Update profile photo',
+                                  ),
+                                  Text(
+                                    UploadLimits.photoHint,
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.bodySmall,
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ],
+                                const SizedBox(height: 12),
+                                Text(
+                                  player.name,
+                                  style: Theme.of(
+                                    context,
+                                  ).textTheme.headlineSmall,
+                                ),
+                                Text(
+                                  '${player.position?.labelWithCode ?? 'No position'} · '
+                                  '${player.ageTier.label}',
+                                  style: Theme.of(context).textTheme.bodyMedium,
+                                ),
+                                const SizedBox(height: 8),
+                                EligibilityBadge(
+                                  status: player.eligibility,
+                                  applicable:
+                                      player.academicEligibilityApplicable,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+                          Text(
+                            'Development assessment',
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: 8),
+                          Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: player.developmentAssessment == null
+                                    ? const [
+                                        Text(
+                                          'No development assessment yet. Your coach will record Technical, Tactical, Physical, Mental, and Social/Values observations here.',
+                                        ),
+                                      ]
+                                    : [
+                                        _developmentRow(
+                                          'Technical',
+                                          player
+                                              .developmentAssessment!
+                                              .domainScores['technical'],
+                                        ),
+                                        _developmentRow(
+                                          'Tactical',
+                                          player
+                                              .developmentAssessment!
+                                              .domainScores['tactical'],
+                                        ),
+                                        _developmentRow(
+                                          'Physical',
+                                          player
+                                              .developmentAssessment!
+                                              .domainScores['physical'],
+                                        ),
+                                        _developmentRow(
+                                          'Mental',
+                                          player
+                                              .developmentAssessment!
+                                              .domainScores['mental'],
+                                        ),
+                                        _developmentRow(
+                                          'Social / Values',
+                                          player
+                                              .developmentAssessment!
+                                              .domainScores['socialValues'],
+                                        ),
+                                        const Divider(height: 24),
+                                        Text(
+                                          'Observed strength',
+                                          style: Theme.of(
+                                            context,
+                                          ).textTheme.titleSmall,
+                                        ),
+                                        Text(
+                                          player
+                                              .developmentAssessment!
+                                              .strengths,
+                                        ),
+                                        const SizedBox(height: 12),
+                                        Text(
+                                          'Next development target',
+                                          style: Theme.of(
+                                            context,
+                                          ).textTheme.titleSmall,
+                                        ),
+                                        Text(
+                                          player
+                                              .developmentAssessment!
+                                              .developmentTargets,
+                                        ),
+                                        if (player.coachNotes
+                                            .trim()
+                                            .isNotEmpty) ...[
+                                          const SizedBox(height: 12),
+                                          Text(
+                                            'Additional coach notes',
+                                            style: Theme.of(
+                                              context,
+                                            ).textTheme.titleSmall,
+                                          ),
+                                          Text(player.coachNotes),
+                                        ],
+                                      ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+                          _PrivacyPinCard(
+                            player: player,
+                            isGuardian: isGuardian,
+                          ),
+                          const SizedBox(height: 24),
+                          Text(
+                            'Account',
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: 8),
+                          // Acts on whoever is signed in (player or guardian), like Log out
+                          // below — not on the viewed player.
+                          Card(
+                            child: ListTile(
+                              leading: const Icon(Icons.lock_reset_outlined),
+                              title: const Text('Change password'),
+                              subtitle: const Text(
+                                'Requires your current password',
+                              ),
+                              trailing: const Icon(Icons.chevron_right),
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => const ChangePasswordScreen(),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              onPressed: () => _signOut(context, ref),
+                              icon: const Icon(Icons.logout),
+                              label: const Text('Log out'),
                             ),
                           ),
                         ],
-                        const SizedBox(height: 12),
-                        Text(
-                          player.name,
-                          style: Theme.of(context).textTheme.headlineSmall,
-                        ),
-                        Text(
-                          '${player.position?.labelWithCode ?? 'No position'} · '
-                          '${player.ageTier.label}',
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                        const SizedBox(height: 8),
-                        EligibilityBadge(
-                          status: player.eligibility,
-                          applicable: player.academicEligibilityApplicable,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  Text(
-                    'Development assessment',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 8),
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: player.developmentAssessment == null
-                            ? const [
-                                Text(
-                                  'No development assessment yet. Your coach will record Technical, Tactical, Physical, Mental, and Social/Values observations here.',
-                                ),
-                              ]
-                            : [
-                                _developmentRow(
-                                  'Technical',
-                                  player
-                                      .developmentAssessment!
-                                      .domainScores['technical'],
-                                ),
-                                _developmentRow(
-                                  'Tactical',
-                                  player
-                                      .developmentAssessment!
-                                      .domainScores['tactical'],
-                                ),
-                                _developmentRow(
-                                  'Physical',
-                                  player
-                                      .developmentAssessment!
-                                      .domainScores['physical'],
-                                ),
-                                _developmentRow(
-                                  'Mental',
-                                  player
-                                      .developmentAssessment!
-                                      .domainScores['mental'],
-                                ),
-                                _developmentRow(
-                                  'Social / Values',
-                                  player
-                                      .developmentAssessment!
-                                      .domainScores['socialValues'],
-                                ),
-                                const Divider(height: 24),
-                                Text(
-                                  'Observed strength',
-                                  style: Theme.of(context).textTheme.titleSmall,
-                                ),
-                                Text(player.developmentAssessment!.strengths),
-                                const SizedBox(height: 12),
-                                Text(
-                                  'Next development target',
-                                  style: Theme.of(context).textTheme.titleSmall,
-                                ),
-                                Text(
-                                  player
-                                      .developmentAssessment!
-                                      .developmentTargets,
-                                ),
-                                if (player.coachNotes.trim().isNotEmpty) ...[
-                                  const SizedBox(height: 12),
-                                  Text(
-                                    'Additional coach notes',
-                                    style: Theme.of(
-                                      context,
-                                    ).textTheme.titleSmall,
-                                  ),
-                                  Text(player.coachNotes),
-                                ],
-                              ],
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  _PrivacyPinCard(player: player, isGuardian: isGuardian),
-                  const SizedBox(height: 24),
-                  Text(
-                    'Account',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 8),
-                  // Acts on whoever is signed in (player or guardian), like Log out
-                  // below — not on the viewed player.
-                  Card(
-                    child: ListTile(
-                      leading: const Icon(Icons.lock_reset_outlined),
-                      title: const Text('Change password'),
-                      subtitle: const Text('Requires your current password'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const ChangePasswordScreen(),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      onPressed: () => _signOut(context, ref),
-                      icon: const Icon(Icons.logout),
-                      label: const Text('Log out'),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+                    ))
+              .inReadingColumn(),
     ).animateScreenEntrance();
   }
 

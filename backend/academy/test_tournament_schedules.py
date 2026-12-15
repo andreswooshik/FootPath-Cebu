@@ -680,13 +680,19 @@ class TournamentCoordinatorMobileApiTests(APITestCase):
         invalid = SimpleUploadedFile('schedule.txt', b'plain text', content_type='text/plain')
         response = self.client.post(url, {'document': invalid}, format='multipart')
         self.assertEqual(response.status_code, 400)
-        oversized = SimpleUploadedFile(
-            'large.pdf',
-            b'%PDF-' + b'x' * (5 * 1024 * 1024),
-            content_type='application/pdf',
-        )
-        response = self.client.post(url, {'document': oversized}, format='multipart')
-        self.assertEqual(response.status_code, 400)
+        # Validate the boundary without constructing a 50 MB multipart body.
+        from portal.forms import TournamentDocumentForm, TournamentScheduleForm
+
+        document = _pdf()
+        document.size = 50 * 1024 * 1024
+        self.assertEqual(validate_tournament_document(document), 'application/pdf')
+        document.size += 1
+        with self.assertRaisesMessage(ValueError, '50 MB'):
+            validate_tournament_document(document)
+        for form_type in (TournamentDocumentForm, TournamentScheduleForm):
+            form = form_type(data={}, files={'document': document})
+            self.assertIn('50 MB', form.errors['document'][0])
+            self.assertIn('50 MB', form.fields['document'].help_text)
 
     def test_coordinator_adds_edits_and_deletes_manual_fixture(self):
         schedule = self._create_draft()

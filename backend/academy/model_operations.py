@@ -284,6 +284,16 @@ class InjuryRecord(models.Model):
         return f'{self.player.email} · {self.description} · {self.status}'
 
 
+class InjuryAttachment(models.Model):
+    """Private report content with the same transaction and lifetime as its parent."""
+
+    report = models.OneToOneField(
+        InjuryRecord, on_delete=models.CASCADE, primary_key=True, related_name='attachment'
+    )
+    content_type = models.CharField(max_length=32)
+    content = models.BinaryField()
+
+
 class InjuryStatusUpdateRequest(models.Model):
     """A care-team recovery update awaiting Coordinator approval."""
 

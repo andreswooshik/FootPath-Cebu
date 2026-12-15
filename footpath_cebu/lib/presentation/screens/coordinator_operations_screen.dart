@@ -26,7 +26,7 @@ class CoordinatorOperationsScreen extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Complete reviews and record the information that keeps your club moving.',
+            'Review injury reports and record match results.',
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           const SizedBox(height: 20),
@@ -64,7 +64,7 @@ class CoordinatorOperationsScreen extends StatelessWidget {
               leading: Icon(Icons.manage_accounts_outlined),
               title: Text('Accounts and guardian links'),
               subtitle: Text(
-                'Managed through the coordinator web portal while mobile management APIs are added.',
+                'Open People to create accounts and view linked players. Use Guardians in the club portal to link players to a guardian.',
               ),
             ),
           ),

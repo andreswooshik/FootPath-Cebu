@@ -4,17 +4,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0F6B4E">
+  <meta name="theme-color" content="#073D35">
   <title>{% block title %}FootPath{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'portal/tailwind.css' %}">
   <link rel="stylesheet" href="{% static 'portal/portal.css' %}">
 </head>
 <body class="min-h-screen bg-gray-50 font-sans text-gray-900">
   <a class="skip-link" href="#main-content">Skip to main content</a>
-  <header class="bg-[var(--fp-green-dark)] px-4 py-3 text-white sm:px-8 sm:py-4">
+  <header class="portal-masthead bg-[var(--fp-green-dark)] px-4 py-3 text-white sm:px-8 sm:py-4">
     <div class="mx-auto flex max-w-6xl items-center justify-between gap-4">
       <a href="{% url 'portal:login' %}" class="inline-flex items-center gap-2 rounded-md text-lg font-bold text-white">
-        <span aria-hidden="true">⚽</span>
+        <span class="portal-brand">{% include 'portal/_icon.html' with name='ball' %}</span>
         <span>FootPath</span>
       </a>
       {% block header_action %}{% endblock %}

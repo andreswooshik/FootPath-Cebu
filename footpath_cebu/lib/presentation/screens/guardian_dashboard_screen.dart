@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:footpath_cebu/presentation/widgets/dashboard_layout.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:footpath_cebu/core/di/providers.dart';
@@ -128,26 +129,41 @@ class _GuardianUnlockedContent extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Text(player.name, style: Theme.of(context).textTheme.titleLarge),
-            Text(
-              '${player.ageTier.label} · ${player.position?.code ?? 'No position'}',
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(color: AppColors.tealDark),
-            ),
-            const SizedBox(height: 16),
-            Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 300),
-                child: PlayerCard(player: player),
+            DashboardColumns(
+              summaryWidth: 288,
+              summary: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    player.name,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  Text(
+                    '${player.ageTier.label} · ${player.position?.code ?? 'No position'}',
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodyMedium?.copyWith(color: AppColors.tealDark),
+                  ),
+                  const SizedBox(height: 16),
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 300),
+                      child: PlayerCard(player: player),
+                    ),
+                  ),
+                ],
+              ),
+              details: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _StatRow(child: player),
+                  const SizedBox(height: 16),
+                  _RecentAttendanceCard(child: player),
+                  const SizedBox(height: 16),
+                  _InjuryHistoryCard(child: player),
+                ],
               ),
             ),
-            const SizedBox(height: 16),
-            _StatRow(child: player),
-            const SizedBox(height: 16),
-            _RecentAttendanceCard(child: player),
-            const SizedBox(height: 16),
-            _InjuryHistoryCard(child: player),
           ],
         ),
       ),
@@ -171,7 +187,9 @@ class _StatRow extends ConsumerWidget {
       value: child.academicEligibilityApplicable
           ? eligibilityStatusMessage(child.eligibility)
           : 'N/A',
-      color: child.academicEligibilityApplicable ? Colors.orange : Colors.grey,
+      color: child.academicEligibilityApplicable
+          ? eligibilityColor(child.eligibility)
+          : AppColors.muted,
       subtitle: child.academicEligibilityApplicable
           ? 'Tap for status history'
           : 'Available only to School clubs',

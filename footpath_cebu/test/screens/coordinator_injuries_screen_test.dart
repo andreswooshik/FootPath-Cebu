@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,44 +9,55 @@ import 'package:footpath_cebu/domain/entities/injury_record.dart';
 import 'package:footpath_cebu/presentation/screens/coordinator_injuries_screen.dart';
 
 void main() {
-  testWidgets('Coordinator can confirm a Pending injury report', (
-    tester,
-  ) async {
-    await tester.binding.setSurfaceSize(const Size(520, 1600));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    final repository = MockInjuryRepository();
-    final pendingSave = repository.saveInjury(
-      InjuryRecord(
-        playerId: 'p1',
-        description: 'Home ankle injury',
-        status: InjuryStatus.active,
-        occurredOn: DateTime(2026, 8, 27),
-      ),
-    );
-    await tester.pump(const Duration(milliseconds: 300));
-    await pendingSave;
+  testWidgets(
+    'Coordinator can inspect a PDF attachment and confirm a pending report',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(520, 1600));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final repository = MockInjuryRepository();
+      final pendingSave = repository.saveInjury(
+        InjuryRecord(
+          playerId: 'p1',
+          description: 'Home ankle injury',
+          status: InjuryStatus.active,
+          occurredOn: DateTime(2026, 8, 27),
+        ),
+        attachment: InjuryUpload(
+          bytes: Uint8List.fromList([1, 2, 3]),
+          contentType: 'application/pdf',
+          name: 'certificate.pdf',
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      await pendingSave;
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [injuryRepositoryProvider.overrideWithValue(repository)],
-        child: const MaterialApp(home: CoordinatorInjuriesScreen()),
-      ),
-    );
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [injuryRepositoryProvider.overrideWithValue(repository)],
+          child: const MaterialApp(home: CoordinatorInjuriesScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.text('Home ankle injury'), findsOneWidget);
-    expect(find.text('Pending confirmation'), findsOneWidget);
-    await tester.tap(find.text('Home ankle injury'));
-    await tester.pumpAndSettle();
-    expect(find.widgetWithText(FilledButton, 'Confirm'), findsOneWidget);
-    expect(find.widgetWithText(OutlinedButton, 'Reject'), findsOneWidget);
+      expect(find.text('Home ankle injury'), findsOneWidget);
+      expect(find.text('Pending confirmation'), findsOneWidget);
+      await tester.tap(find.text('Home ankle injury'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(FilledButton, 'Confirm'), findsOneWidget);
+      expect(find.widgetWithText(OutlinedButton, 'Reject'), findsOneWidget);
+      await tester.tap(find.text('Save attached PDF'));
+      await tester.pumpAndSettle();
+      expect(find.text('Save private PDF?'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Confirm'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Confirm'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Injury report confirmed.'), findsOneWidget);
-    expect(find.widgetWithText(FilledButton, 'Confirm'), findsNothing);
-  });
+      expect(find.text('Injury report confirmed.'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'Confirm'), findsNothing);
+    },
+  );
 
   for (final size in const [Size(390, 1000), Size(820, 1180)]) {
     testWidgets(

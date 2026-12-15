@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:footpath_cebu/presentation/widgets/responsive_content.dart';
 import 'package:footpath_cebu/domain/entities/football_match.dart';
 import 'package:footpath_cebu/domain/entities/tournament_schedule.dart';
 import 'package:footpath_cebu/presentation/providers/error_text.dart';
@@ -130,7 +131,9 @@ class _EditFootballMatchScreenState
       ),
       body: Form(
         key: _formKey,
+        autovalidateMode: AutovalidateMode.onUnfocus,
         child: ListView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.all(16),
           children: [
             TextFormField(
@@ -240,7 +243,7 @@ class _EditFootballMatchScreenState
             ),
           ],
         ),
-      ),
+      ).inFormColumn(),
     );
   }
 }

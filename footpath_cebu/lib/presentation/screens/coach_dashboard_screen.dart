@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:footpath_cebu/presentation/widgets/directory_search.dart';
 import 'package:footpath_cebu/core/theme/app_motion.dart';
 import 'package:footpath_cebu/domain/entities/age_tier.dart';
 import 'package:footpath_cebu/domain/entities/player.dart';
@@ -44,6 +45,14 @@ class CoachDashboardScreen extends ConsumerStatefulWidget {
 class _CoachDashboardScreenState extends ConsumerState<CoachDashboardScreen> {
   /// Compact list of mini cards vs. the full FUT-card grid.
   bool _compact = false;
+  late final _search = TextEditingController(
+    text: ref.read(rosterFilterProvider).query,
+  );
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   /// Opens the selected player profile from the coach roster.
   void _openProfile(Player player) {
@@ -138,7 +147,9 @@ class _CoachDashboardScreenState extends ConsumerState<CoachDashboardScreen> {
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                       const SizedBox(height: 12),
-                      _SearchBar(
+                      DirectorySearch(
+                        hint: 'Search player or position',
+                        controller: _search,
                         onChanged: ref
                             .read(rosterFilterProvider.notifier)
                             .search,
@@ -313,7 +324,7 @@ class _TierFilterBar extends ConsumerWidget {
 
     final filterHeight = MediaQuery.textScalerOf(
       context,
-    ).scale(40).clamp(40.0, 72.0);
+    ).scale(48).clamp(48.0, 80.0);
     return SizedBox(
       height: filterHeight,
       child: ListView(
@@ -334,26 +345,6 @@ class _TierFilterBar extends ConsumerWidget {
             ),
           ],
         ],
-      ),
-    );
-  }
-}
-
-class _SearchBar extends StatelessWidget {
-  const _SearchBar({required this.onChanged});
-
-  final ValueChanged<String> onChanged;
-
-  /// Builds the search bar view.
-  @override
-  Widget build(BuildContext context) {
-    return TextField(
-      onChanged: onChanged,
-      decoration: InputDecoration(
-        hintText: 'Search player or position',
-        prefixIcon: const Icon(Icons.search),
-        isDense: true,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(24)),
       ),
     );
   }

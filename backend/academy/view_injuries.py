@@ -2,9 +2,11 @@
 
 from django.db import transaction
 from django.db.models import Q
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from rest_framework import status
 from rest_framework.exceptions import (
+    NotFound,
     PermissionDenied,
     ValidationError,
 )
@@ -20,6 +22,7 @@ from academy.model_operations import (
 from academy.model_players import PlayerProfile
 from academy.serializer_players import PlayerSelectorSerializer
 from academy.serializer_workflows import (
+    INJURY_ATTACHMENT_TYPES,
     InjuryRecordSerializer,
     InjuryStatusUpdateRequestSerializer,
 )
@@ -35,13 +38,18 @@ from .view_players import _require_unlock_when_pin_exists
 
 def _injury_records():
     """Preloads the people and status requests used when serializing injury records."""
-    return InjuryRecord.objects.select_related(
-        'player',
-        'reported_by',
-        'reviewed_by',
-    ).prefetch_related(
-        'status_update_requests__submitted_by',
-        'status_update_requests__reviewed_by',
+    return (
+        InjuryRecord.objects.select_related(
+            'player',
+            'reported_by',
+            'reviewed_by',
+            'attachment',
+        )
+        .defer('attachment__content')
+        .prefetch_related(
+            'status_update_requests__submitted_by',
+            'status_update_requests__reviewed_by',
+        )
     )
 
 
@@ -123,6 +131,13 @@ def _workflow_injury(request, pk, *, lock=True):
     return injury
 
 
+def _report_data(request):
+    # Keep temporary file streams intact, including uploads too large for memory.
+    if len(request.FILES.getlist('attachment')) > 1 or request.FILES.keys() - {'attachment'}:
+        raise ValidationError({'attachment': 'Attach only one PDF, JPG or PNG file.'})
+    return dict(request.data.items())
+
+
 class InjuryWorkflowListCreateView(APIView):
     """List private care-team reports or submit one for confirmation."""
 
@@ -141,7 +156,7 @@ class InjuryWorkflowListCreateView(APIView):
     def post(self, request):
         """Creates an injury report for an authorized player and records the action."""
         player = _injury_player_for_report(request)
-        data = request.data.copy()
+        data = _report_data(request)
         data['status'] = InjuryStatus.ACTIVE
         data['resolvedOn'] = None
         serializer = InjuryRecordSerializer(
@@ -213,7 +228,7 @@ class InjuryWorkflowDetailView(APIView):
         confirmed_editor = record.review_status == InjuryReportStatus.CONFIRMED and coordinator
         if not (pending_editor or confirmed_editor):
             raise PermissionDenied('This injury report cannot be edited.')
-        data = request.data.copy()
+        data = _report_data(request)
         if pending_editor:
             data['status'] = InjuryStatus.ACTIVE
             data['resolvedOn'] = None
@@ -251,6 +266,25 @@ class InjuryWorkflowDetailView(APIView):
         record.delete()
         AuditLog.record(request.user, 'injury.withdrawn', target=target)
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class InjuryAttachmentView(APIView):
+    def get(self, request, pk):
+        record = _workflow_injury(request, pk)
+        if record.review_status == InjuryReportStatus.ARCHIVED and request.user.role not in (
+            Roles.ADMIN,
+            Roles.COORDINATOR,
+        ):
+            raise PermissionDenied('You may not access this archived report.')
+        attachment = getattr(record, 'attachment', None)
+        if attachment is None:
+            raise NotFound('No attachment for this report.')
+        extension = INJURY_ATTACHMENT_TYPES[attachment.content_type]
+        response = HttpResponse(bytes(attachment.content), content_type=attachment.content_type)
+        response['Content-Disposition'] = f'attachment; filename="injury-report-{pk}.{extension}"'
+        response['Cache-Control'] = 'private, no-store'
+        response['X-Content-Type-Options'] = 'nosniff'
+        return response
 
 
 class InjuryReviewView(APIView):

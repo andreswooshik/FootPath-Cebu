@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:footpath_cebu/domain/entities/upload_limits.dart';
 import 'package:footpath_cebu/presentation/providers/club_registration_controller.dart';
 import 'package:footpath_cebu/presentation/theme/app_theme.dart';
 
@@ -90,6 +91,14 @@ class _ClubRegistrationScreenState
       allowedExtensions: const ['jpg', 'jpeg', 'png', 'pdf'],
     );
     if (file == null) return null;
+    if (await file.length() > UploadLimits.bytes) {
+      if (mounted) {
+        ref
+            .read(clubRegistrationControllerProvider.notifier)
+            .setFilePickerError(UploadLimits.tooLarge);
+      }
+      return null;
+    }
     return CoachLicenseSelection(
       bytes: await file.readAsBytes(),
       filename: file.name,
@@ -163,6 +172,7 @@ class _ClubRegistrationScreenState
         top: false,
         child: Form(
           key: _formKey,
+          autovalidateMode: AutovalidateMode.onUnfocus,
           child: ListView(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.fromLTRB(20, 24, 20, 40),
@@ -173,15 +183,6 @@ class _ClubRegistrationScreenState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Text(
-                        'CLUB REGISTRATION',
-                        style: TextStyle(
-                          color: AppColors.tealDark,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
                       Text(
                         'Apply to join FootPath',
                         style: Theme.of(context).textTheme.headlineSmall,
@@ -193,7 +194,12 @@ class _ClubRegistrationScreenState
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
-                      const SizedBox(height: 28),
+                      const SizedBox(height: 24),
+                      Text(
+                        'Club details',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 16),
                       _field(
                         key: const Key('club-name-field'),
                         controller: _clubName,
@@ -249,7 +255,7 @@ class _ClubRegistrationScreenState
                       const SizedBox(height: 6),
                       Text(
                         state.fieldErrors['coach_license'] ??
-                            'JPG, PNG or PDF, max 50 MB.',
+                            'JPG, PNG or PDF, max ${UploadLimits.label}.',
                         key: const Key('coach-license-help'),
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: state.fieldErrors.containsKey('coach_license')
@@ -293,7 +299,12 @@ class _ClubRegistrationScreenState
                           onChanged: (_) =>
                               controller.clearFieldError('school_name'),
                         ),
-                      const SizedBox(height: 4),
+                      const Divider(height: 32),
+                      Text(
+                        'Coordinator sign-in',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 16),
                       _field(
                         controller: _email,
                         label: 'Coordinator email',

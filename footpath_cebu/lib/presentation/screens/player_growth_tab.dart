@@ -188,12 +188,12 @@ class _OverallGrowthCard extends StatelessWidget {
         ? 'Needs attention'
         : 'Holding steady';
     final color = rows.length < 2
-        ? Colors.blueGrey
+        ? AppColors.muted
         : improving
         ? AppColors.tealDark
         : declining
         ? Theme.of(context).colorScheme.error
-        : Colors.blueGrey;
+        : AppColors.muted;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(18),

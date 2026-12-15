@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:footpath_cebu/data/network/authenticated_api_client.dart';
 import 'package:footpath_cebu/domain/entities/injury_record.dart';
@@ -82,20 +83,57 @@ class ApiInjuryRepository implements InjuryRepository {
   }
 
   @override
-  Future<InjuryRecord> saveInjury(InjuryRecord record) async {
+  Future<Uint8List> fetchAttachment(InjuryRecord record) async {
+    try {
+      final response = await _api.get(
+        '$_path${record.id}/attachment/',
+        headers: _headersFor(record.playerId),
+        requestTimeout: _api.transferTimeout,
+      );
+      final type = response.headers['content-type']?.split(';').first;
+      if (type != record.attachmentType ||
+          !InjuryUpload.extensions.containsKey(type)) {
+        throw InjuryRepositoryException(
+          'The attachment changed. Refresh the report and try again.',
+        );
+      }
+      return response.bodyBytes;
+    } on ApiException catch (error) {
+      throw InjuryRepositoryException(error.message);
+    }
+  }
+
+  @override
+  Future<InjuryRecord> saveInjury(
+    InjuryRecord record, {
+    InjuryUpload? attachment,
+    bool removeAttachment = false,
+  }) async {
     try {
       final id = record.id;
-      final response = id == null
-          ? await _api.post(
-              _path,
-              headers: _headersFor(record.playerId, json: true),
-              body: jsonEncode(record.toJson()),
+      final path = id == null ? _path : '$_path$id/';
+      final payload = record.toJson();
+      if (removeAttachment) payload['removeAttachment'] = true;
+      final response = attachment != null
+          ? await _api.postMultipart(
+              path,
+              replace: id != null,
+              headers: _headersFor(record.playerId),
+              fieldName: 'attachment',
+              bytes: attachment.bytes,
+              filename:
+                  'injury-report.${InjuryUpload.extensions[attachment.contentType]}',
+              contentType: attachment.contentType,
+              fields: {
+                for (final entry in payload.entries)
+                  if (entry.value != null) entry.key: entry.value.toString(),
+              },
               expectedStatuses: const {200, 201},
             )
-          : await _api.put(
-              '$_path$id/',
+          : await (id == null ? _api.post : _api.put)(
+              path,
               headers: _headersFor(record.playerId, json: true),
-              body: jsonEncode(record.toJson()),
+              body: jsonEncode(payload),
               expectedStatuses: const {200, 201},
             );
       return InjuryRecord.fromJson(

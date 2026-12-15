@@ -238,13 +238,16 @@ class TrainingSessionCard extends StatelessWidget {
                     if (trailing != null)
                       Align(alignment: Alignment.centerRight, child: trailing)
                     else if (onLogAttendance != null)
-                      Row(
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 8,
+                        runSpacing: 4,
                         children: [
                           _Attendees(
                             count: session.attendeeCount,
                             color: cs.primary,
                           ),
-                          const Spacer(),
                           // Attendance is logged from the session day through two
                           // days after — the action stays visible but disabled
                           // outside that window, so the coach sees it exists and
@@ -259,7 +262,7 @@ class TrainingSessionCard extends StatelessWidget {
                                 horizontal: 8,
                               ),
                             ),
-                            icon: Text(
+                            label: Text(
                               isLoading
                                   ? 'Opening attendance...'
                                   : session.isAttendanceOpen
@@ -268,7 +271,8 @@ class TrainingSessionCard extends StatelessWidget {
                                   ? 'Locked (48h)'
                                   : 'Log on the day',
                             ),
-                            label: isLoading
+                            iconAlignment: IconAlignment.end,
+                            icon: isLoading
                                 ? const SizedBox.square(
                                     dimension: 16,
                                     child: CircularProgressIndicator(
@@ -391,55 +395,25 @@ class _DetailRow extends StatelessWidget {
   }
 }
 
-/// A small stack of avatar circles with a "+N" total attendee count.
+/// Display the session count without suggesting individual player identities.
 class _Attendees extends StatelessWidget {
   const _Attendees({required this.count, required this.color});
-
   final int count;
   final Color color;
 
   @override
-  Widget build(BuildContext context) {
-    const faces = 3;
-    return Row(
+  Widget build(BuildContext context) => Semantics(
+    label: '$count ${count == 1 ? 'attendee' : 'attendees'}',
+    excludeSemantics: true,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(
-          width: 24.0 + (faces - 1) * 16,
-          height: 28,
-          child: Stack(
-            children: [
-              for (var i = 0; i < faces; i++)
-                Positioned(
-                  left: i * 16.0,
-                  child: CircleAvatar(
-                    radius: 13,
-                    backgroundColor: Colors.white,
-                    child: CircleAvatar(
-                      radius: 11,
-                      backgroundColor: Color.lerp(
-                        color,
-                        Colors.black,
-                        i * 0.15,
-                      ),
-                      child: const Icon(
-                        Icons.person,
-                        size: 14,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
+        Icon(Icons.groups_outlined, color: color, size: 20),
         const SizedBox(width: 6),
-        Text(
-          '$count+',
-          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-        ),
+        Text('$count', style: Theme.of(context).textTheme.labelLarge),
       ],
-    );
-  }
+    ),
+  );
 }
 
 /// The header colour. A session for a single tier is colour-coded to that

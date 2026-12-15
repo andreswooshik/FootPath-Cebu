@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:footpath_cebu/presentation/theme/app_theme.dart';
+import 'package:footpath_cebu/presentation/widgets/responsive_content.dart';
 import 'package:footpath_cebu/core/utils/date_format.dart';
 import 'package:footpath_cebu/domain/entities/attendance.dart';
 import 'package:footpath_cebu/domain/entities/development_assessment.dart';
@@ -66,9 +68,10 @@ class _PlayerGrowthScreenState extends ConsumerState<PlayerGrowthScreen> {
           ],
           bottom: const TabBar(
             isScrollable: true,
-            labelColor: Colors.black,
-            unselectedLabelColor: Color(0xFF31453E),
-            indicatorColor: Colors.white,
+            tabAlignment: TabAlignment.start,
+            labelColor: AppColors.teal,
+            unselectedLabelColor: AppColors.muted,
+            indicatorColor: AppColors.teal,
             tabs: [
               Tab(text: 'Overview'),
               Tab(text: 'Assessments'),
@@ -78,29 +81,34 @@ class _PlayerGrowthScreenState extends ConsumerState<PlayerGrowthScreen> {
             ],
           ),
         ),
-        body: growth.when(
-          loading: () => const DashboardLoadingState(),
-          error: (error, _) => DashboardErrorState(
-            message: friendlyErrorMessage(
-              error,
-              'Could not load categorized player growth.',
-            ),
-            onRetry: () => ref.invalidate(playerGrowthProvider(_query)),
-          ),
-          data: (data) => TabBarView(
-            children: [
-              _OverviewTab(growth: data, range: _range),
-              _AssessmentsTab(
-                growth: data,
-                playerId: widget.playerId,
-                playerName: widget.playerName,
+        body: growth
+            .when(
+              loading: () => const DashboardLoadingState(),
+              error: (error, _) => DashboardErrorState(
+                message: friendlyErrorMessage(
+                  error,
+                  'Could not load categorized player growth.',
+                ),
+                onRetry: () => ref.invalidate(playerGrowthProvider(_query)),
               ),
-              _TrainingTab(groups: data.training),
-              _MatchesTab(growth: data.regularMatches, position: data.position),
-              _TournamentsTab(groups: data.tournaments),
-            ],
-          ),
-        ),
+              data: (data) => TabBarView(
+                children: [
+                  _OverviewTab(growth: data, range: _range),
+                  _AssessmentsTab(
+                    growth: data,
+                    playerId: widget.playerId,
+                    playerName: widget.playerName,
+                  ),
+                  _TrainingTab(groups: data.training),
+                  _MatchesTab(
+                    growth: data.regularMatches,
+                    position: data.position,
+                  ),
+                  _TournamentsTab(groups: data.tournaments),
+                ],
+              ),
+            )
+            .inReadingColumn(),
       ),
     );
   }
@@ -750,6 +758,7 @@ String _doubleDelta(double? value) => value == null
     : value == 0
     ? 'no comparable change'
     : '${value > 0 ? '+' : ''}${value.toStringAsFixed(2)} change';
+
 /// Formats a decimal change for the growth comparison.
 String _decimalDelta(double? value) => value == null
     ? '—'
@@ -759,7 +768,7 @@ String _decimalDelta(double? value) => value == null
 
 /// Colors positive, negative, and unchanged values in the growth comparison.
 Color _deltaColor(BuildContext context, int value) {
-  if (value > 0) return Colors.green.shade700;
+  if (value > 0) return AppColors.teal;
   if (value < 0) return Theme.of(context).colorScheme.error;
   return Theme.of(context).colorScheme.onSurfaceVariant;
 }
@@ -769,8 +778,8 @@ Color _classificationColor(
   BuildContext context,
   GrowthClassification classification,
 ) => switch (classification) {
-  GrowthClassification.improving => Colors.green.shade700,
-  GrowthClassification.stable => Colors.blueGrey,
+  GrowthClassification.improving => AppColors.teal,
+  GrowthClassification.stable => AppColors.muted,
   GrowthClassification.needsAttention => Theme.of(context).colorScheme.error,
-  GrowthClassification.insufficientData => Colors.grey.shade600,
+  GrowthClassification.insufficientData => AppColors.muted,
 };

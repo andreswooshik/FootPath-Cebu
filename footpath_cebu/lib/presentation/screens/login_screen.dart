@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:footpath_cebu/presentation/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:footpath_cebu/core/di/providers.dart';
@@ -80,138 +82,253 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(loginControllerProvider);
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: const EdgeInsets.all(24),
-            child: AutofillGroup(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 400),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Icon(
-                      Icons.sports_soccer,
-                      size: 64,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'FootPath Cebu',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
-                    const SizedBox(height: 32),
-                    TextField(
-                      controller: _emailController,
-                      keyboardType: TextInputType.emailAddress,
-                      autocorrect: false,
-                      autofillHints: const [
-                        AutofillHints.email,
-                        AutofillHints.username,
-                      ],
-                      textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(
-                        labelText: 'Email',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    TextField(
-                      controller: _passwordController,
-                      obscureText: !state.showPassword,
-                      autofillHints: const [AutofillHints.password],
-                      textInputAction: TextInputAction.done,
-                      onSubmitted: (_) =>
-                          state.isLoading ? null : _handleSignIn(),
-                      decoration: InputDecoration(
-                        labelText: 'Password',
-                        border: const OutlineInputBorder(),
-                        suffixIcon: IconButton(
-                          tooltip: state.showPassword
-                              ? 'Hide password'
-                              : 'Show password',
-                          icon: Icon(
-                            state.showPassword
-                                ? Icons.visibility
-                                : Icons.visibility_off,
-                          ),
-                          onPressed: ref
-                              .read(loginControllerProvider.notifier)
-                              .togglePasswordVisibility,
-                        ),
-                      ),
-                    ),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        onPressed: state.isSendingReset
-                            ? null
-                            : _handleForgotPassword,
-                        child: state.isSendingReset
-                            ? const SizedBox(
-                                height: 16,
-                                width: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Text('Forgot password?'),
-                      ),
-                    ),
-                    if (state.error != null) ...[
-                      const SizedBox(height: 8),
-                      Semantics(
-                        liveRegion: true,
-                        child: Text(
-                          state.error!,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.error,
-                          ),
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 24),
-                    FilledButton(
-                      onPressed: state.isLoading ? null : _handleSignIn,
-                      child: state.isLoading
-                          ? const SizedBox(
-                              height: 20,
-                              width: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Text('Sign In'),
-                    ),
-                    const SizedBox(height: 28),
-                    Divider(color: Theme.of(context).dividerColor),
-                    const SizedBox(height: 8),
-                    const Text('New club?', textAlign: TextAlign.center),
-                    Center(
-                      child: TextButton.icon(
-                        key: const Key('register-club-link'),
-                        onPressed: state.isLoading
-                            ? null
-                            : _openClubRegistration,
-                        icon: const Icon(Icons.add_business_outlined),
-                        label: const Text('Register your club'),
-                      ),
-                    ),
-                    Text(
-                      'For new club coordinators only.',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ],
+    final busy = state.isLoading || state.isSendingReset;
+    final theme = Theme.of(context);
+    final form = AutofillGroup(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 396),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(
+                'Welcome back',
+                style: theme.textTheme.headlineMedium,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Sign in with your club account.',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: AppColors.muted,
+              ),
+            ),
+            const SizedBox(height: AppLayout.section),
+            TextField(
+              controller: _emailController,
+              keyboardType: TextInputType.emailAddress,
+              autocorrect: false,
+              autofillHints: const [
+                AutofillHints.email,
+                AutofillHints.username,
+              ],
+              textInputAction: TextInputAction.next,
+              decoration: const InputDecoration(
+                labelText: 'Email',
+                prefixIcon: Icon(Icons.alternate_email_rounded),
+              ),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _passwordController,
+              obscureText: !state.showPassword,
+              autofillHints: const [AutofillHints.password],
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => busy ? null : _handleSignIn(),
+              decoration: InputDecoration(
+                labelText: 'Password',
+                prefixIcon: const Icon(Icons.lock_outline_rounded),
+                suffixIcon: IconButton(
+                  tooltip: state.showPassword
+                      ? 'Hide password'
+                      : 'Show password',
+                  icon: Icon(
+                    state.showPassword
+                        ? Icons.visibility
+                        : Icons.visibility_off,
+                  ),
+                  onPressed: ref
+                      .read(loginControllerProvider.notifier)
+                      .togglePasswordVisibility,
                 ),
               ),
             ),
-          ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: busy ? null : _handleForgotPassword,
+                child: state.isSendingReset
+                    ? const SizedBox(
+                        height: 16,
+                        width: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Forgot password?'),
+              ),
+            ),
+            if (state.error != null) ...[
+              const SizedBox(height: 8),
+              Semantics(
+                liveRegion: true,
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.errorContainer,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    state.error!,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: busy ? null : _handleSignIn,
+              child: state.isLoading
+                  ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Sign In'),
+            ),
+            const SizedBox(height: 20),
+            Divider(color: AppColors.line),
+            const SizedBox(height: 8),
+
+            Center(
+              child: TextButton.icon(
+                key: const Key('register-club-link'),
+                onPressed: busy ? null : _openClubRegistration,
+                icon: const Icon(Icons.add_business_outlined),
+                label: const Text('Register your club'),
+              ),
+            ),
+            Text(
+              'For new club coordinators only.',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
         ),
       ),
+    );
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final wide =
+              constraints.maxWidth >= 880 && constraints.maxHeight >= 520;
+          final fields = SafeArea(
+            top: wide,
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: wide ? 40 : 22,
+                vertical: wide ? 48 : 24,
+              ),
+              child: form,
+            ),
+          );
+          if (wide) {
+            return Row(
+              children: [
+                const Expanded(child: _PitchBanner(wide: true)),
+                Expanded(
+                  child: Center(
+                    child: SingleChildScrollView(
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
+                      child: fields,
+                    ),
+                  ),
+                ),
+              ],
+            );
+          }
+          return SingleChildScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            child: Column(children: [const _PitchBanner(wide: false), fields]),
+          );
+        },
+      ),
     ).animateScreenEntrance();
+  }
+}
+
+/// Keep the masthead in the scroll view on phones so the keyboard never
+/// competes for space with the illustration.
+class _PitchBanner extends StatelessWidget {
+  const _PitchBanner({required this.wide});
+  final bool wide;
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = MediaQuery.sizeOf(context).height < 640;
+    final brand = SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(24, wide ? 48 : 24, 24, compact ? 20 : 0),
+        child: Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 10,
+          children: [
+            const Icon(Icons.sports_soccer, color: AppColors.lime, size: 32),
+            Text(
+              'FootPath Cebu',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: wide ? 29 : 22,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.7,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    final pitch = SvgPicture.asset(
+      'assets/cebu_pitch.svg',
+      excludeFromSemantics: true,
+      width: double.infinity,
+      fit: BoxFit.cover,
+      alignment: Alignment.bottomCenter,
+    );
+    return ColoredBox(
+      color: AppColors.forest,
+      child: SizedBox(
+        width: double.infinity,
+        child: Column(
+          mainAxisSize: wide ? MainAxisSize.max : MainAxisSize.min,
+          children: [
+            if (wide) const Spacer(),
+            brand,
+            if (wide) ...[
+              const Spacer(),
+              Flexible(
+                flex: 5,
+                child: LayoutBuilder(
+                  builder: (_, box) => Align(
+                    alignment: Alignment.bottomCenter,
+                    child: SizedBox(
+                      height: (box.maxWidth * 352 / 640).clamp(
+                        0,
+                        box.maxHeight,
+                      ),
+                      width: double.infinity,
+                      child: pitch,
+                    ),
+                  ),
+                ),
+              ),
+            ] else if (!compact)
+              SizedBox(
+                height: (MediaQuery.sizeOf(context).width * 352 / 640).clamp(
+                  0,
+                  272,
+                ),
+                child: pitch,
+              ),
+          ],
+        ),
+      ),
+    );
   }
 }

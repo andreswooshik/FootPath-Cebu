@@ -11,6 +11,7 @@ import 'package:footpath_cebu/presentation/providers/tournament_schedule_provide
 import 'package:footpath_cebu/presentation/screens/edit_tournament_screen.dart';
 import 'package:footpath_cebu/presentation/screens/record_tournament_result_screen.dart';
 import 'package:footpath_cebu/presentation/screens/tournament_squad_screen.dart';
+import 'package:footpath_cebu/presentation/widgets/adaptive_inline_layout.dart';
 import 'package:footpath_cebu/presentation/widgets/app_status_chip.dart';
 import 'package:footpath_cebu/presentation/widgets/dashboard_states.dart';
 import 'package:footpath_cebu/presentation/widgets/responsive_content.dart';
@@ -137,12 +138,23 @@ class _ScheduleCollection extends StatelessWidget {
       length: 3,
       child: Column(
         children: [
-          const TabBar(
-            tabs: [
-              Tab(text: 'Drafts'),
-              Tab(text: 'Published'),
-              Tab(text: 'Completed'),
-            ],
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final scroll = AdaptiveLayoutPolicy.shouldStack(
+                context,
+                constraints.maxWidth,
+                widthBreakpoint: 440,
+              );
+              return TabBar(
+                isScrollable: scroll,
+                tabAlignment: scroll ? TabAlignment.start : TabAlignment.fill,
+                tabs: const [
+                  Tab(text: 'Drafts'),
+                  Tab(text: 'Published'),
+                  Tab(text: 'Completed'),
+                ],
+              );
+            },
           ),
           Expanded(
             child: TabBarView(

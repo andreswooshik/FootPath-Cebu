@@ -278,7 +278,7 @@ STORAGES = {
 # Uploaded files (coach licenses submitted at club registration). Kept out of
 # git (see .gitignore); in DEBUG they are served by config/urls.py. A hard size
 # cap is enforced by each signup surface; this is a request-body backstop for
-# the mobile form's 50 MB coach-license allowance. The portal remains at 5 MB.
+# 50 MB files, leaving room for the rest of the multipart form.
 MEDIA_URL = 'media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 DATA_UPLOAD_MAX_MEMORY_SIZE = 52 * 1024 * 1024

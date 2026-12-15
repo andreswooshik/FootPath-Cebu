@@ -282,7 +282,7 @@ class _StatusError extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -291,6 +291,7 @@ class _StatusError extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               'Could not check PIN status',
+              textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 6),

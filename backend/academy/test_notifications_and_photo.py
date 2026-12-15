@@ -32,13 +32,13 @@ class StoragePhotoValidationTests(TestCase):
         upload.size = size
         return upload
 
-    def test_photo_size_limit_is_5_mb(self):
-        self.assertEqual(MAX_PHOTO_BYTES, 5 * 1024 * 1024)
+    def test_photo_size_limit_is_50_mb(self):
+        self.assertEqual(MAX_PHOTO_BYTES, 50 * 1024 * 1024)
         self.assertEqual(
             validate_photo_upload(self._photo(MAX_PHOTO_BYTES)),
             'image/jpeg',
         )
-        with self.assertRaisesMessage(ValueError, '5 MB or smaller'):
+        with self.assertRaisesMessage(ValueError, '50 MB or smaller'):
             validate_photo_upload(self._photo(MAX_PHOTO_BYTES + 1))
 
     def test_sanitization_strips_trailing_polyglot_bytes(self):

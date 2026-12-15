@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:footpath_cebu/presentation/widgets/responsive_content.dart';
 import 'package:footpath_cebu/core/theme/app_motion.dart';
 import 'package:footpath_cebu/core/utils/date_format.dart';
 import 'package:footpath_cebu/presentation/providers/attendance_history_providers.dart';
@@ -27,52 +28,55 @@ class AttendanceHistoryScreen extends ConsumerWidget {
     final attendanceAsync = ref.watch(attendanceHistoryProvider(playerId));
     return Scaffold(
       appBar: AppBar(title: Text('Attendance · $playerName')),
-      body: attendanceAsync.when(
-        loading: () => const DashboardLoadingState(),
-        error: (e, _) => DashboardErrorState(
-          message: friendlyErrorMessage(
-            e,
-            'Something went wrong loading attendance.',
-          ),
-          onRetry: () =>
-              ref.read(attendanceHistoryProvider(playerId).notifier).refresh(),
-        ),
-        data: (history) {
-          final records = history.records;
-          if (records.isEmpty) {
-            return const Center(child: Text('No attendance records yet.'));
-          }
-          return RefreshIndicator(
-            onRefresh: () => ref
-                .read(attendanceHistoryProvider(playerId).notifier)
-                .refresh(),
-            child: ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: records.length + 1,
-              separatorBuilder: (_, _) => const SizedBox(height: 8),
-              itemBuilder: (context, index) {
-                if (index == records.length) {
-                  return _LoadMoreAttendance(
-                    playerId: playerId,
-                    history: history,
-                  );
-                }
-                final record = records[index];
-                return Card(
-                  child: ListTile(
-                    title: Text(record.sessionName ?? 'Training'),
-                    subtitle: Text(formatFullDate(record.updatedAt)),
-                    trailing: AttendanceStatusChip(status: record.status),
-                  ),
-                ).animateListItem(
-                  key: ValueKey('${record.sessionId}-${record.updatedAt}'),
-                  index: index,
-                );
-              },
+      body: attendanceAsync
+          .when(
+            loading: () => const DashboardLoadingState(),
+            error: (e, _) => DashboardErrorState(
+              message: friendlyErrorMessage(
+                e,
+                'Something went wrong loading attendance.',
+              ),
+              onRetry: () => ref
+                  .read(attendanceHistoryProvider(playerId).notifier)
+                  .refresh(),
             ),
-          );
-        },
-      ),
+            data: (history) {
+              final records = history.records;
+              if (records.isEmpty) {
+                return const Center(child: Text('No attendance records yet.'));
+              }
+              return RefreshIndicator(
+                onRefresh: () => ref
+                    .read(attendanceHistoryProvider(playerId).notifier)
+                    .refresh(),
+                child: ListView.separated(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: records.length + 1,
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  itemBuilder: (context, index) {
+                    if (index == records.length) {
+                      return _LoadMoreAttendance(
+                        playerId: playerId,
+                        history: history,
+                      );
+                    }
+                    final record = records[index];
+                    return Card(
+                      child: ListTile(
+                        title: Text(record.sessionName ?? 'Training'),
+                        subtitle: Text(formatFullDate(record.updatedAt)),
+                        trailing: AttendanceStatusChip(status: record.status),
+                      ),
+                    ).animateListItem(
+                      key: ValueKey('${record.sessionId}-${record.updatedAt}'),
+                      index: index,
+                    );
+                  },
+                ),
+              );
+            },
+          )
+          .inReadingColumn(),
     ).animateScreenEntrance();
   }
 }

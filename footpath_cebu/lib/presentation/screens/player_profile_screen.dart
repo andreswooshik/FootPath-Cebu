@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:footpath_cebu/domain/entities/upload_limits.dart';
+import 'package:footpath_cebu/presentation/widgets/responsive_content.dart';
+import 'package:footpath_cebu/presentation/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -291,6 +294,11 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
                 ),
               ),
             ),
+            Text(
+              UploadLimits.photoHint,
+              style: Theme.of(context).textTheme.bodySmall,
+              textAlign: TextAlign.center,
+            ),
           ],
           const SizedBox(height: 16),
           _PlayerPositionCard(
@@ -404,7 +412,7 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
             ),
           ],
         ],
-      ),
+      ).inReadingColumn(),
     ).animateScreenEntrance();
   }
 }
@@ -636,7 +644,7 @@ class _AcademicStandingCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final color = applicable ? _eligibilityColor(status) : Colors.grey;
+    final color = applicable ? eligibilityColor(status) : AppColors.muted;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
@@ -697,11 +705,3 @@ class _AcademicStandingCard extends StatelessWidget {
     );
   }
 }
-
-/// Maps eligibility status to the color used by the player summary.
-Color _eligibilityColor(EligibilityStatus status) => switch (status) {
-  EligibilityStatus.eligible => Colors.green,
-  EligibilityStatus.notEligible => Colors.red,
-  EligibilityStatus.pending => Colors.orange,
-  EligibilityStatus.academicWarning => Colors.amber.shade800,
-};

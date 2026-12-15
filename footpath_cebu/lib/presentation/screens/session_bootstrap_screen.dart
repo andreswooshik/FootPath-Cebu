@@ -8,6 +8,7 @@ import 'package:footpath_cebu/core/theme/app_motion.dart';
 import 'package:footpath_cebu/domain/entities/user_profile.dart';
 import 'package:footpath_cebu/presentation/screens/home_screen.dart';
 import 'package:footpath_cebu/presentation/screens/login_screen.dart';
+import 'package:footpath_cebu/presentation/theme/app_theme.dart';
 
 /// Restores the identity-provider session before deciding whether to show the
 /// login form or the role-specific home screen. Firebase keeps its session in
@@ -74,21 +75,59 @@ class _SessionBootstrapScreenState
         onContinue: () => setState(() => _showLogin = true),
       );
     }
-    return Scaffold(
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.sports_soccer, size: 64),
-            SizedBox(height: 16),
-            CircularProgressIndicator(),
-            SizedBox(height: 16),
-            Text('Restoring your session...'),
-          ],
-        ),
+    return const Scaffold(
+      backgroundColor: AppColors.forest,
+      body: _SessionMessage(
+        children: [
+          Icon(Icons.sports_soccer, size: 48, color: AppColors.lime),
+          SizedBox(height: 16),
+          Text(
+            'FootPath Cebu',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          SizedBox(height: 24),
+          LinearProgressIndicator(
+            color: AppColors.lime,
+            backgroundColor: Colors.white24,
+          ),
+          SizedBox(height: 16),
+          Text(
+            'Restoring your session...',
+            style: TextStyle(color: Colors.white),
+          ),
+        ],
       ),
     ).animateScreenEntrance();
   }
+}
+
+class _SessionMessage extends StatelessWidget {
+  const _SessionMessage({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 400),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Semantics(
+            liveRegion: true,
+            child: DefaultTextStyle.merge(
+              textAlign: TextAlign.center,
+              child: Column(mainAxisSize: MainAxisSize.min, children: children),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class _RestoreErrorScreen extends StatelessWidget {
@@ -97,33 +136,33 @@ class _RestoreErrorScreen extends StatelessWidget {
   final String message;
   final VoidCallback onContinue;
 
-  /// Builds the restore error screen view.
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Scaffold(
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.cloud_off_outlined, size: 56),
-              const SizedBox(height: 16),
-              const Text(
-                'We could not restore your session.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 8),
-              Text(message, textAlign: TextAlign.center),
-              const SizedBox(height: 24),
-              FilledButton(
-                onPressed: onContinue,
-                child: const Text('Continue to sign in'),
-              ),
-            ],
+      body: _SessionMessage(
+        children: [
+          Icon(
+            Icons.cloud_off_outlined,
+            size: 48,
+            color: theme.colorScheme.error,
           ),
-        ),
+          const SizedBox(height: 16),
+          Text(
+            'We could not restore your session.',
+            style: theme.textTheme.titleLarge,
+          ),
+          const SizedBox(height: 8),
+          Text(message),
+          const SizedBox(height: 24),
+          FilledButton(
+            onPressed: onContinue,
+            child: const Text(
+              'Continue to sign in',
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ],
       ),
     ).animateScreenEntrance();
   }

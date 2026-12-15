@@ -37,9 +37,7 @@ class TearAwayDate extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final header = headerColor ?? cs.tertiary;
-    // Pick black or white by whichever contrasts more with the header. The
-    // usual brightness heuristic picks white on coral (~3.9:1, below AA for
-    // the small month label), whereas black on coral clears AA (~5.4:1).
+    // The month needs strong contrast even with a custom header colour.
     final onHeader = _readableOn(header);
 
     return Container(
@@ -47,13 +45,7 @@ class TearAwayDate extends StatelessWidget {
       decoration: BoxDecoration(
         color: cs.surface,
         borderRadius: BorderRadius.circular(14),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.12),
-            blurRadius: 6,
-            offset: const Offset(0, 3),
-          ),
-        ],
+        border: Border.all(color: cs.outlineVariant),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(

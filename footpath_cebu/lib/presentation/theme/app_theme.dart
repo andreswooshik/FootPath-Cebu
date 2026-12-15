@@ -2,28 +2,22 @@ import 'package:flutter/material.dart';
 
 import 'package:footpath_cebu/core/theme/app_motion.dart';
 
-/// The app's youth-facing design system.
-///
-/// Brand colours live here so every screen stays on-theme: teal as the
-/// primary brand colour, coral as the energetic accent for CTAs, streaks, and
-/// "on fire" states. Type uses the native platform family so the interface
-/// stays readable and renders immediately without a font download.
-class AppColors {
-  AppColors._();
-
-  /// Primary brand colour — teal.
-  static const teal = Color(0xFF1D9E75);
-  static const tealLight = Color(0xFFE1F5EE);
-
-  /// A darkened teal for small (normal-size) brand-coloured text on a light
-  /// surface, where [teal] itself only reaches ~3.3:1 (fine for large text and
-  /// non-text, short of the 4.5:1 AA minimum for body text). This clears AA at
-  /// ~6.5:1 on white.
-  static const tealDark = Color(0xFF0F6B4E);
-
-  /// Accent brand colour — coral. CTAs, streaks, "on fire" states, badges.
-  static const coral = Color(0xFFD85A30);
-  static const coralLight = Color(0xFFFAECE7);
+/// Neutral surfaces keep colour reserved for actions, identity and status.
+abstract final class AppColors {
+  static const ink = Color(0xFF142C29);
+  static const muted = Color(0xFF506561);
+  static const line = Color(0xFFD9E3DF);
+  static const canvas = Color(0xFFF3F7F5);
+  static const forest = Color(0xFF073D35);
+  static const teal = Color(0xFF006C54);
+  static const tealLight = Color(0xFFDDF5E9);
+  static const tealDark = Color(0xFF04513F);
+  static const lime = Color(0xFFCEFA76);
+  static const coral = Color(0xFFAC4122);
+  static const coralLight = Color(0xFFFFEDE4);
+  static const danger = Color(0xFFAF2337);
+  static const warning = Color(0xFF834400);
+  static const info = Color(0xFF15589A);
 
   /// FUT-style card tiers — literal medal colours, not brand identity, so
   /// these stay bronze/silver/gold regardless of the brand palette.
@@ -32,24 +26,58 @@ class AppColors {
   static const gold = Color(0xFFE7C86A);
 }
 
-class AppTheme {
-  AppTheme._();
+abstract final class AppLayout {
+  static const gutter = 16.0;
+  static const section = 24.0;
+  static const railBreakpoint = 720.0;
+  static const formWidth = 640.0;
+  static const readingWidth = 760.0;
+  static const panel = RoundedRectangleBorder(
+    borderRadius: BorderRadius.all(Radius.circular(14)),
+    side: BorderSide(color: AppColors.line),
+  );
+  static const control = RoundedRectangleBorder(
+    borderRadius: BorderRadius.all(Radius.circular(10)),
+  );
+}
 
+abstract final class AppTheme {
   static ThemeData light() {
-    // Secondary is left to auto-derive from the teal seed (a harmonious muted
-    // teal tone) — the brand is a deliberate two-colour system, teal + coral,
-    // not three.
     final scheme = ColorScheme.fromSeed(
       seedColor: AppColors.teal,
       primary: AppColors.teal,
+      onPrimary: Colors.white,
+      primaryContainer: AppColors.tealLight,
+      onPrimaryContainer: AppColors.tealDark,
+      secondary: AppColors.forest,
+      onSecondary: Colors.white,
+      secondaryContainer: const Color(0xFFE1EFEE),
+      onSecondaryContainer: AppColors.forest,
       tertiary: AppColors.coral,
-      brightness: Brightness.light,
+      onTertiary: Colors.white,
+      tertiaryContainer: AppColors.coralLight,
+      onTertiaryContainer: AppColors.coral,
+      error: AppColors.danger,
+      errorContainer: const Color(0xFFFFEAED),
+      surface: Colors.white,
+      onSurface: AppColors.ink,
+      onSurfaceVariant: AppColors.muted,
+      surfaceContainerLowest: Colors.white,
+      surfaceContainerLow: AppColors.canvas,
+      surfaceContainer: const Color(0xFFEDF3F0),
+      surfaceContainerHigh: const Color(0xFFE6EFEB),
+      surfaceContainerHighest: const Color(0xFFDEE9E4),
+      outlineVariant: AppColors.line,
+      outline: const Color(0xFF788B85),
+      inverseSurface: AppColors.ink,
+      onInverseSurface: Colors.white,
+      inversePrimary: AppColors.lime,
     );
 
     final base = ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
-      scaffoldBackgroundColor: AppColors.tealLight,
+      scaffoldBackgroundColor: AppColors.canvas,
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
           TargetPlatform.android: AppPageTransitionsBuilder(),
@@ -62,79 +90,169 @@ class AppTheme {
       ),
     );
 
-    // Keep the Material 3 platform typeface and strengthen heading weights so
-    // the hierarchy remains clear without relying on a network font.
-    final textTheme = base.textTheme.copyWith(
-      headlineLarge: base.textTheme.headlineLarge?.copyWith(
+    final type = base.textTheme;
+    final textTheme = type.copyWith(
+      headlineLarge: type.headlineLarge?.copyWith(
+        fontWeight: FontWeight.w800,
+        letterSpacing: -0.8,
+      ),
+      headlineMedium: type.headlineMedium?.copyWith(
+        fontSize: 26,
         fontWeight: FontWeight.w700,
+        letterSpacing: -0.6,
       ),
-      headlineMedium: base.textTheme.headlineMedium?.copyWith(
+      headlineSmall: type.headlineSmall?.copyWith(
+        fontSize: 22,
         fontWeight: FontWeight.w700,
+        letterSpacing: -0.4,
       ),
-      headlineSmall: base.textTheme.headlineSmall?.copyWith(
-        fontWeight: FontWeight.w600,
+      titleLarge: type.titleLarge?.copyWith(
+        fontSize: 20,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.35,
       ),
-      titleLarge: base.textTheme.titleLarge?.copyWith(
-        fontWeight: FontWeight.w600,
+      titleMedium: type.titleMedium?.copyWith(
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.15,
       ),
-      titleMedium: base.textTheme.titleMedium?.copyWith(
+      titleSmall: type.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+      bodySmall: type.bodySmall?.copyWith(
+        color: AppColors.muted,
+        letterSpacing: 0.1,
+      ),
+      labelLarge: type.labelLarge?.copyWith(
         fontWeight: FontWeight.w600,
+        letterSpacing: 0,
       ),
     );
-
+    const field = OutlineInputBorder(
+      borderRadius: BorderRadius.all(Radius.circular(10)),
+    );
+    const action = TextStyle(
+      fontSize: 15,
+      fontWeight: FontWeight.w700,
+      letterSpacing: 0,
+    );
+    const target = Size(64, 48);
     return base.copyWith(
       textTheme: textTheme,
-      appBarTheme: AppBarTheme(
-        backgroundColor: AppColors.teal,
-        // White at 22px/w700 clears the WCAG large-text AA threshold (3:1)
-        // against teal — verified 3.4:1. Smaller/lighter text on a solid
-        // brand colour should use a dark foreground instead (see the button
-        // themes below), not white.
-        foregroundColor: Colors.white,
+      dividerTheme: const DividerThemeData(color: AppColors.line, thickness: 1),
+      appBarTheme: AppBarThemeData(
+        backgroundColor: Colors.white,
+        foregroundColor: AppColors.ink,
         elevation: 0,
+        scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: const TextStyle(
-          fontSize: 22,
-          fontWeight: FontWeight.w700,
-          color: Colors.white,
-        ),
+        shape: const Border(bottom: BorderSide(color: AppColors.line)),
+        titleTextStyle: textTheme.titleLarge,
+        actionsIconTheme: const IconThemeData(color: AppColors.forest),
       ),
-      cardTheme: CardThemeData(
-        elevation: 2,
-        shadowColor: AppColors.teal.withValues(alpha: 0.18),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      cardTheme: const CardThemeData(
+        color: Colors.white,
+        elevation: 0,
+        shape: AppLayout.panel,
         clipBehavior: Clip.antiAlias,
+        margin: EdgeInsets.symmetric(vertical: 4),
+      ),
+      listTileTheme: ListTileThemeData(
+        titleTextStyle: textTheme.titleMedium?.copyWith(fontSize: 15),
+        subtitleTextStyle: textTheme.bodyMedium?.copyWith(
+          color: AppColors.muted,
+        ),
+        horizontalTitleGap: 12,
+      ),
+      inputDecorationTheme: InputDecorationThemeData(
+        filled: true,
+        fillColor: Colors.white,
+        border: field,
+        enabledBorder: field.copyWith(
+          borderSide: BorderSide(color: scheme.outline),
+        ),
+        focusedBorder: field.copyWith(
+          borderSide: const BorderSide(color: AppColors.teal, width: 2),
+        ),
+        errorBorder: field.copyWith(
+          borderSide: BorderSide(color: scheme.error),
+        ),
+        focusedErrorBorder: field.copyWith(
+          borderSide: BorderSide(color: scheme.error, width: 2),
+        ),
+        labelStyle: const TextStyle(color: AppColors.muted),
+        hintStyle: const TextStyle(color: AppColors.muted),
+        errorMaxLines: 4,
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          textStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
-          // White text at this size falls short of WCAG AA (measured ~3.4:1
-          // on teal, ~3.9:1 on coral vs the 4.5:1 normal-text minimum) — a
-          // dark foreground clears AA comfortably (~6:1 / ~5.4:1) on both.
-          foregroundColor: Colors.black,
+          shape: AppLayout.control,
+          minimumSize: target,
+          textStyle: action,
+        ),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          shape: AppLayout.control,
+          minimumSize: target,
+          textStyle: action,
+          elevation: 0,
+          backgroundColor: AppColors.teal,
+          foregroundColor: Colors.white,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          textStyle: const TextStyle(fontWeight: FontWeight.w800),
-          // Same AA reasoning as filledButtonTheme — the default M3 foreground
-          // (colorScheme.primary, i.e. teal) only hits ~3.4:1 against a white
-          // surface at this text size, short of the 4.5:1 minimum.
-          foregroundColor: Colors.black,
+          shape: AppLayout.control,
+          minimumSize: target,
+          textStyle: action,
+          foregroundColor: AppColors.tealDark,
         ),
       ),
-      snackBarTheme: SnackBarThemeData(
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(shape: AppLayout.control),
+      ),
+      floatingActionButtonTheme: const FloatingActionButtonThemeData(
+        elevation: 2,
+        backgroundColor: AppColors.teal,
+        foregroundColor: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(16)),
+        ),
+      ),
+      dialogTheme: const DialogThemeData(
+        backgroundColor: Colors.white,
+        shape: AppLayout.panel,
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+      ),
+      popupMenuTheme: const PopupMenuThemeData(
+        shape: AppLayout.panel,
+        color: Colors.white,
+        elevation: 3,
+      ),
+      dropdownMenuTheme: const DropdownMenuThemeData(
+        menuStyle: MenuStyle(shape: WidgetStatePropertyAll(AppLayout.panel)),
+      ),
+      snackBarTheme: const SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: AppLayout.control,
+        backgroundColor: AppColors.ink,
+        actionTextColor: AppColors.lime,
+      ),
+      tabBarTheme: TabBarThemeData(
+        labelStyle: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+        labelColor: AppColors.teal,
+        unselectedLabelColor: AppColors.muted,
+        indicatorColor: AppColors.teal,
+        indicatorSize: TabBarIndicatorSize.tab,
       ),
       chipTheme: base.chipTheme.copyWith(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+        shape: AppLayout.control,
+        backgroundColor: Colors.white,
+        selectedColor: AppColors.tealLight,
+        checkmarkColor: AppColors.tealDark,
       ),
     );
   }

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:footpath_cebu/presentation/widgets/role_navigation.dart';
+
 const _portalDestinations = [
   (Icons.dashboard_outlined, 'Dashboard'),
   (Icons.event_note_outlined, 'Schedule'),
@@ -7,57 +9,19 @@ const _portalDestinations = [
   (Icons.person_outline, 'Profile'),
 ];
 
-/// The Player/Guardian portal's bottom navigation. The portal shell owns tab
-/// state and supplies the destination callback so switching tabs does not
-/// push routes.
-class PortalBottomNav extends StatelessWidget {
+class PortalBottomNav extends RoleBar {
   const PortalBottomNav({
     super.key,
-    required this.selectedIndex,
-    required this.onDestinationSelected,
-  });
-
-  final int selectedIndex;
-  final ValueChanged<int> onDestinationSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    return NavigationBar(
-      selectedIndex: selectedIndex,
-      onDestinationSelected: onDestinationSelected,
-      destinations: [
-        for (final (icon, label) in _portalDestinations)
-          NavigationDestination(icon: Icon(icon), label: label),
-      ],
-    );
-  }
+    required super.selectedIndex,
+    required super.onDestinationSelected,
+  }) : super(destinations: _portalDestinations);
 }
 
-class PortalNavigationRail extends StatelessWidget {
+class PortalNavigationRail extends RoleRail {
   const PortalNavigationRail({
     super.key,
-    required this.selectedIndex,
-    required this.onDestinationSelected,
-    this.extended = false,
-  });
-
-  final int selectedIndex;
-  final ValueChanged<int> onDestinationSelected;
-  final bool extended;
-
-  @override
-  Widget build(BuildContext context) {
-    return NavigationRail(
-      extended: extended,
-      selectedIndex: selectedIndex,
-      onDestinationSelected: onDestinationSelected,
-      labelType: extended
-          ? NavigationRailLabelType.none
-          : NavigationRailLabelType.all,
-      destinations: [
-        for (final (icon, label) in _portalDestinations)
-          NavigationRailDestination(icon: Icon(icon), label: Text(label)),
-      ],
-    );
-  }
+    required super.selectedIndex,
+    required super.onDestinationSelected,
+    super.extended,
+  }) : super(destinations: _portalDestinations);
 }

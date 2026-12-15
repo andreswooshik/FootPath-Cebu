@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:footpath_cebu/domain/entities/injury_record.dart';
 import 'package:footpath_cebu/domain/repositories/injury_repository.dart';
 
@@ -81,8 +83,19 @@ class MockInjuryRepository implements InjuryRepository {
     InjuryPlayerOption(id: 'p2', name: 'Mika Santos', ageTier: 'FOUNDATION'),
   ];
 
+  final _attachments = <String, Uint8List>{};
+
   @override
-  Future<InjuryRecord> saveInjury(InjuryRecord record) async {
+  Future<Uint8List> fetchAttachment(InjuryRecord record) async =>
+      _attachments[record.id] ??
+      (throw InjuryRepositoryException('Attachment unavailable.'));
+
+  @override
+  Future<InjuryRecord> saveInjury(
+    InjuryRecord record, {
+    InjuryUpload? attachment,
+    bool removeAttachment = false,
+  }) async {
     await Future.delayed(const Duration(milliseconds: 300));
     if (record.id == null) {
       final created = InjuryRecord(
@@ -102,9 +115,12 @@ class MockInjuryRepository implements InjuryRepository {
         reviewStatus: InjuryReportStatus.pending,
         reporterName: 'Current user',
         reporterRole: 'PLAYER',
+        attachmentType: attachment?.contentType,
+        canManageAttachment: true,
         canEditPending: true,
         canReview: true,
       );
+      if (attachment != null) _attachments[created.id!] = attachment.bytes;
       _records.add(created);
       return created;
     }
@@ -112,13 +128,23 @@ class MockInjuryRepository implements InjuryRepository {
     if (index == -1) {
       throw InjuryRepositoryException('Injury record not found.');
     }
-    _records[index] = record;
-    return record;
+    if ((attachment != null || removeAttachment) &&
+        !_records[index].canManageAttachment) {
+      throw InjuryRepositoryException('This attachment cannot be edited.');
+    }
+    if (removeAttachment) _attachments.remove(record.id);
+    if (attachment != null) _attachments[record.id!] = attachment.bytes;
+    return _records[index] = _replace(
+      record,
+      attachmentType: attachment?.contentType,
+      clearAttachment: removeAttachment,
+    );
   }
 
   @override
   Future<void> deleteInjury(InjuryRecord record) async {
     await Future.delayed(const Duration(milliseconds: 200));
+    _attachments.remove(record.id);
     _records.removeWhere((r) => r.id == record.id);
   }
 
@@ -220,6 +246,8 @@ class MockInjuryRepository implements InjuryRepository {
     String? rejectionReason,
     InjuryStatusUpdate? pendingStatusUpdate,
     bool clearPendingStatusUpdate = false,
+    String? attachmentType,
+    bool clearAttachment = false,
     bool? canEditPending,
     bool? canReview,
     bool? canEditConfirmed,
@@ -246,6 +274,12 @@ class MockInjuryRepository implements InjuryRepository {
     pendingStatusUpdate: clearPendingStatusUpdate
         ? null
         : (pendingStatusUpdate ?? record.pendingStatusUpdate),
+    attachmentType: clearAttachment
+        ? null
+        : attachmentType ?? record.attachmentType,
+    canManageAttachment:
+        record.canManageAttachment &&
+        (reviewStatus ?? record.reviewStatus) == InjuryReportStatus.pending,
     canEditPending: canEditPending ?? record.canEditPending,
     canReview: canReview ?? record.canReview,
     canEditConfirmed: canEditConfirmed ?? record.canEditConfirmed,

@@ -30,10 +30,18 @@ class InjuryFormController extends MutationController {
   /// null on failure (with the error in [state] for the View to show). On
   /// success the player's injury list is invalidated so every open view
   /// refreshes.
-  Future<InjuryRecord?> submit(InjuryRecord record) async {
+  Future<InjuryRecord?> submit(
+    InjuryRecord record, {
+    InjuryUpload? attachment,
+    bool removeAttachment = false,
+  }) async {
     return runMutation(
       () async {
-        final saved = await ref.read(saveInjuryProvider)(record);
+        final saved = await ref.read(saveInjuryProvider)(
+          record,
+          attachment: attachment,
+          removeAttachment: removeAttachment,
+        );
         return saved;
       },
       onSuccess: (result) {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:footpath_cebu/presentation/widgets/responsive_content.dart';
 import 'package:footpath_cebu/core/theme/app_motion.dart';
 import 'package:footpath_cebu/core/utils/date_format.dart';
 import 'package:footpath_cebu/domain/entities/attendance.dart';
@@ -47,18 +48,21 @@ class ProgressScreen extends ConsumerWidget {
       appBar: AppBar(
         automaticallyImplyLeading: false,
         title: const Text('Progress'),
-        bottom: const TabBar(
-          labelColor: Colors.black,
-          unselectedLabelColor: Colors.black87,
-          indicatorColor: Colors.black,
-          tabs: [
+        bottom: TabBar(
+          isScrollable:
+              MediaQuery.sizeOf(context).width < 520 ||
+              MediaQuery.textScalerOf(context).scale(1) > 1.3,
+          labelColor: AppColors.teal,
+          unselectedLabelColor: AppColors.muted,
+          indicatorColor: AppColors.teal,
+          tabs: const [
             Tab(text: 'Matches'),
             Tab(text: 'Training Feedback'),
             Tab(text: 'Growth'),
           ],
         ),
       ),
-      body: content,
+      body: content.inReadingColumn(),
     );
     return DefaultTabController(
       length: 3,
@@ -124,9 +128,9 @@ class _TrainingFeedbackView extends ConsumerWidget {
 ({String label, Color color}) _intensity(int? effort) {
   final value = effort ?? 0;
   if (value >= 90) return (label: 'ELITE', color: AppColors.tealDark);
-  if (value >= 67) return (label: 'HIGH', color: Colors.deepOrange);
-  if (value >= 34) return (label: 'MED', color: Colors.orange);
-  return (label: 'LOW', color: Colors.blueGrey);
+  if (value >= 67) return (label: 'HIGH', color: AppColors.coral);
+  if (value >= 34) return (label: 'MED', color: AppColors.warning);
+  return (label: 'LOW', color: AppColors.muted);
 }
 
 class _ProgressEntry extends StatelessWidget {
@@ -157,9 +161,7 @@ class _ProgressEntry extends StatelessWidget {
                 ),
               ),
               if (!isLast)
-                Expanded(
-                  child: Container(width: 2, color: Colors.grey.shade300),
-                ),
+                Expanded(child: Container(width: 2, color: AppColors.line)),
             ],
           ),
           const SizedBox(width: 12),
@@ -213,9 +215,7 @@ class _ProgressEntry extends StatelessWidget {
                                     fontStyle: hasNote
                                         ? FontStyle.italic
                                         : FontStyle.normal,
-                                    color: hasNote
-                                        ? null
-                                        : Colors.grey.shade600,
+                                    color: hasNote ? null : AppColors.muted,
                                   ),
                             ),
                           ),

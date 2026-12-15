@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:footpath_cebu/presentation/widgets/dashboard_layout.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:footpath_cebu/core/di/providers.dart';
@@ -86,35 +87,50 @@ class PlayerDashboardScreen extends ConsumerWidget {
                   child: ListView(
                     padding: const EdgeInsets.all(16),
                     children: [
-                      Text(
-                        player.name,
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                      Text(
-                        '${player.ageTier.label} · ${player.classYear}',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: AppColors.tealDark,
+                      DashboardColumns(
+                        summaryWidth: 288,
+                        summary: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              player.name,
+                              style: Theme.of(context).textTheme.titleLarge,
+                            ),
+                            Text(
+                              '${player.ageTier.label} · ${player.classYear}',
+                              style: Theme.of(context).textTheme.bodyMedium
+                                  ?.copyWith(color: AppColors.tealDark),
+                            ),
+                            const SizedBox(height: 16),
+                            Center(
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 300,
+                                ),
+                                child: PlayerCard(player: player),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Center(
+                              child: TierBadge(
+                                tier: CardTier.forPlayer(player),
+                              ),
+                            ),
+                          ],
+                        ),
+                        details: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _StreakSection(player: player),
+                            const SizedBox(height: 12),
+                            _EligibilityTile(player: player),
+                            const SizedBox(height: 16),
+                            _RecentAttendanceCard(player: player),
+                            const SizedBox(height: 16),
+                            _InjuryHistoryCard(player: player),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 16),
-                      Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 300),
-                          child: PlayerCard(player: player),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Center(
-                        child: TierBadge(tier: CardTier.forPlayer(player)),
-                      ),
-                      const SizedBox(height: 16),
-                      _StreakSection(player: player),
-                      const SizedBox(height: 12),
-                      _EligibilityTile(player: player),
-                      const SizedBox(height: 16),
-                      _RecentAttendanceCard(player: player),
-                      const SizedBox(height: 16),
-                      _InjuryHistoryCard(player: player),
                     ],
                   ),
                 ),
@@ -161,8 +177,8 @@ class _EligibilityTile extends StatelessWidget {
           ? eligibilityStatusMessage(player.eligibility)
           : 'N/A',
       color: player.academicEligibilityApplicable
-          ? _eligibilityColor(player.eligibility)
-          : Colors.grey,
+          ? eligibilityColor(player.eligibility)
+          : AppColors.muted,
       subtitle: player.academicEligibilityApplicable
           ? 'Tap for status history'
           : 'Available only to School clubs',
@@ -291,11 +307,3 @@ class _InjuryHistoryCard extends StatelessWidget {
     );
   }
 }
-
-/// Maps eligibility status to the color used by the player summary.
-Color _eligibilityColor(EligibilityStatus status) => switch (status) {
-  EligibilityStatus.eligible => Colors.green,
-  EligibilityStatus.notEligible => Colors.red,
-  EligibilityStatus.pending => Colors.orange,
-  EligibilityStatus.academicWarning => Colors.amber.shade800,
-};

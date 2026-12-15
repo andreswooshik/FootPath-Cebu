@@ -304,7 +304,7 @@ class _PinSetupPrompt extends StatelessWidget {
               'Protect ${player.name}’s private profile before you continue.',
           icon: Icons.shield_outlined,
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 14),
         const PrivacyPinGuidance(),
       ],
     );
@@ -317,14 +317,7 @@ class _PinSetupPrompt extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text('Choose your PIN', style: theme.textTheme.titleMedium),
-        const SizedBox(height: 4),
-        Text(
-          'Enter it twice to make sure it is correct.',
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
         PrivacyPinField(
           controller: pinController,
           focusNode: pinFocus,
@@ -350,7 +343,7 @@ class _PinSetupPrompt extends StatelessWidget {
           const SizedBox(height: 14),
           PrivacyPinErrorBanner(message: error!),
         ],
-        const SizedBox(height: 22),
+        const SizedBox(height: 12),
         PrivacyPinPrimaryButton(
           label: 'Create PIN and continue',
           onPressed: onCreate,

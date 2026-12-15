@@ -16,38 +16,43 @@ class DashboardLoadingState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      shrinkWrap: shrinkWrap,
-      physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(16),
-      children: [
-        MotionSkeleton(height: compact ? 18 : 28, width: compact ? 180 : 240),
-        const SizedBox(height: 16),
-        for (var i = 0; i < (compact ? 3 : 5); i++) ...[
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  const MotionSkeleton(width: 48, height: 48),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        MotionSkeleton(width: 120 + (i * 20).toDouble()),
-                        const SizedBox(height: 10),
-                        const MotionSkeleton(width: 180, height: 12),
-                      ],
+    return Semantics(
+      label: 'Loading',
+      liveRegion: true,
+      excludeSemantics: true,
+      child: ListView(
+        shrinkWrap: shrinkWrap,
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        children: [
+          MotionSkeleton(height: compact ? 18 : 28, width: compact ? 180 : 240),
+          const SizedBox(height: 16),
+          for (var i = 0; i < (compact ? 3 : 5); i++) ...[
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    const MotionSkeleton(width: 48, height: 48),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          MotionSkeleton(width: 120 + (i * 20).toDouble()),
+                          const SizedBox(height: 10),
+                          const MotionSkeleton(width: 180, height: 12),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-          if (i != (compact ? 2 : 4)) const SizedBox(height: 8),
+            if (i != (compact ? 2 : 4)) const SizedBox(height: 8),
+          ],
         ],
-      ],
+      ),
     );
   }
 }
@@ -66,23 +71,30 @@ class DashboardErrorState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.error_outline, size: 48, color: Colors.red),
-            const SizedBox(height: 12),
-            Text(message, textAlign: TextAlign.center),
-            const SizedBox(height: 16),
-            MotionPress(
-              child: FilledButton(
-                onPressed: onRetry,
-                child: const Text('Retry'),
+    return Semantics(
+      liveRegion: true,
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.error_outline,
+                size: 36,
+                color: Theme.of(context).colorScheme.error,
               ),
-            ),
-          ],
+              const SizedBox(height: 12),
+              Text(message, textAlign: TextAlign.center),
+              const SizedBox(height: 16),
+              MotionPress(
+                child: FilledButton(
+                  onPressed: onRetry,
+                  child: const Text('Retry'),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -110,14 +122,23 @@ class DashboardEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.symmetric(horizontal: 24, vertical: compact ? 32 : 72),
+    padding: EdgeInsets.symmetric(horizontal: 24, vertical: compact ? 24 : 52),
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(
-          icon,
-          size: compact ? 48 : 64,
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.primaryContainer,
+            shape: BoxShape.circle,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Icon(
+              icon,
+              size: compact ? 24 : 32,
+              color: Theme.of(context).colorScheme.onPrimaryContainer,
+            ),
+          ),
         ),
         const SizedBox(height: 16),
         Text(

@@ -26,6 +26,7 @@ from config.upload_security import (
 )
 
 _TIMEOUT = 10.0
+_UPLOAD_TIMEOUT = 120.0
 MAX_PHOTO_BYTES = MAX_UPLOAD_BYTES
 ALLOWED_PHOTO_TYPES = frozenset({'image/jpeg', 'image/png', 'image/webp'})
 MAX_TOURNAMENT_DOCUMENT_BYTES = MAX_UPLOAD_BYTES
@@ -109,7 +110,7 @@ def upload_photo(user_id, content, content_type='image/jpeg'):
             endpoint,
             content=content,
             headers=headers,
-            timeout=_TIMEOUT,
+            timeout=_UPLOAD_TIMEOUT,
         )
         resp.raise_for_status()
     except httpx.HTTPError as exc:
@@ -234,7 +235,7 @@ def upload_tournament_document(club_id, schedule_id, content, content_type):
             endpoint,
             content=content,
             headers=headers,
-            timeout=_TIMEOUT,
+            timeout=_UPLOAD_TIMEOUT,
         )
         response.raise_for_status()
     except httpx.HTTPError as exc:

@@ -1,3 +1,4 @@
+import 'package:footpath_cebu/domain/entities/upload_limits.dart';
 import 'package:footpath_cebu/domain/entities/user_profile.dart';
 import 'package:footpath_cebu/domain/repositories/profile_photo_repository.dart';
 
@@ -5,7 +6,7 @@ import 'package:footpath_cebu/domain/repositories/profile_photo_repository.dart'
 class UploadProfilePhoto {
   const UploadProfilePhoto(this._repository);
 
-  static const maxBytes = 25 * 1024 * 1024;
+  static const maxBytes = UploadLimits.bytes;
   static const supportedContentTypes = {
     'image/jpeg',
     'image/png',
@@ -30,7 +31,7 @@ class UploadProfilePhoto {
     }
     if (bytes.length > maxBytes) {
       throw const ProfilePhotoRepositoryException(
-        'Photo must be 25 MB or smaller.',
+        'Photo must be ${UploadLimits.label} or smaller.',
       );
     }
     final normalizedType = contentType.toLowerCase();

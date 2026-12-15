@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:footpath_cebu/presentation/widgets/responsive_content.dart';
 import 'package:footpath_cebu/domain/entities/football_match.dart';
 import 'package:footpath_cebu/domain/entities/match_performance.dart';
 import 'package:footpath_cebu/domain/entities/player_position.dart';
@@ -231,7 +232,9 @@ class _EditMatchPerformanceScreenState
       ),
       body: Form(
         key: _formKey,
+        autovalidateMode: AutovalidateMode.onUnfocus,
         child: ListView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.all(16),
           children: [
             Text(
@@ -310,7 +313,7 @@ class _EditMatchPerformanceScreenState
             ),
           ],
         ),
-      ),
+      ).inFormColumn(),
     );
   }
 

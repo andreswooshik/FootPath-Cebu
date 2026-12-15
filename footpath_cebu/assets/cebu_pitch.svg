@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 352">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#073D35"/><stop offset=".61" stop-color="#459987"/><stop offset="1" stop-color="#FFE392"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H640V225H0z"/>
+  <circle cx="438" cy="143" r="69" fill="#FFDA77"/>
+  <path fill="#87C4A6" d="M0 120l123 29 49-13 69 32 39-6 70 17 56-10 70 11 56-12 108 2v70H0z"/>
+  <path fill="#3B9481" d="M0 100l82 35 38-7 90 31 83 8 36 18 140 4 100-53 71-13v100H0z"/>
+  <path fill="#1B7065" d="M0 146l38 7 60 26 23-5 33 18 41-6 53 12 69-7 21 8 137-13 76-39 24 1 65-26v101H0z"/>
+  <path fill="#0C574D" d="M0 212h107v-19h15v-4h5v4h9v16h3v-21h15v23h12v-31h12v-6h5v6h3v21h11v-9h14v11h8v-4h22v7h9v-27h5v-5h10v31h13v-17h16v14h12v-8h14v10h19v-18h4v-9h9v9h4v24h15v-11h12v-6h21v7h15v4h22v-21h12v14h25v21H0z"/>
+  <g stroke="#093F39" fill="none">
+    <path stroke-width="4" d="M0 211h640M403 213v-59m85 60v-71"/>
+    <path stroke-width="1.5" d="M348 211l55-49 43 49 42-61 79 61m-219 0 55-37 43 37 42-49 79 49m-219 0 55-25 43 25 42-37 79 37"/>
+    <path stroke="#BBE5B7" stroke-width="2" d="M271 98l9 4 9-7m33 23 7 3 6-5m-18-42 6 3 6-6"/>
+  </g>
+  <path fill="#073D35" d="M0 166l58 20 57 22 95 11h275l38-16 43-4 74-34v75H0z"/>
+  <g transform="translate(92 65) rotate(-9)">
+    <path stroke="#073D35" stroke-width="6" d="M0 0l-27 175"/>
+    <rect x="-35" y="-12" width="70" height="30" rx="3" fill="#073D35"/>
+    <path stroke="#FFF4BA" stroke-width="7" stroke-dasharray="7 4" d="M-30-3h63M-30 9h63"/>
+  </g>
+  <path fill="#12865B" d="M0 230h640v122H0z"/>
+  <path fill="#169B65" d="M0 230h85L0 274zm146 0h53L60 352H0v-22zm116 0h58l-10 122H160zm119 0h55l115 122H401zm127 0h70l62 26v49z"/>
+  <g fill="none" stroke="#EAFCCD">
+    <path d="M0 238h640m-317 0-5 114M0 254h91L0 303m640-49H548l92 49" stroke-width="2"/>
+    <ellipse cx="321" cy="288" rx="106" ry="24" stroke-width="2.5"/>
+    <ellipse cx="321" cy="288" rx="5" ry="2.5" fill="#EAFCCD"/>
+  </g>
+  <path d="M0 316l169-8 156 44H0zM640 275l-147 77h147z" fill="#073D35" opacity=".4"/>
+  <path d="M551 338v-108" stroke="#FFFCE0" stroke-width="4"/>
+  <path fill="#FF804C" d="M553 230l-54 12 54 17z"/>
+  <path d="M551 338l-34 14h-12l46-16z" fill="#073D35"/>
+</svg>

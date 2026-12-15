@@ -51,10 +51,19 @@ class RegistrationField extends StatelessWidget {
       initialValue: initialValue,
       onChanged: onChanged,
       validator: validator,
+      autovalidateMode: AutovalidateMode.onUnfocus,
       keyboardType: keyboardType,
       maxLength: maxLength,
       textInputAction: TextInputAction.next,
-      decoration: InputDecoration(labelText: label, counterText: ''),
+      decoration: InputDecoration(
+        labelText: label,
+        counterText: '',
+        prefixIcon: switch (keyboardType) {
+          TextInputType.emailAddress => const Icon(Icons.alternate_email),
+          TextInputType.phone => const Icon(Icons.phone_outlined),
+          _ => null,
+        },
+      ),
     ),
   );
 }

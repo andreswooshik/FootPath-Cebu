@@ -19,8 +19,8 @@
       <h2 id="overview-heading" class="text-lg font-bold text-gray-900">Club overview</h2>
       <span class="text-sm text-gray-500">Current membership</span>
     </div>
-    <div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-      <a href="{% url 'portal:players' %}" class="dashboard-stat-card">
+    <div class="dashboard-metrics grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <a href="{% url 'portal:players' %}" class="dashboard-stat-card dashboard-stat-primary">
         <span class="dashboard-stat-label">Players</span>
         <strong class="dashboard-stat-value">{{ dashboard_stats.players }}</strong>
         <span class="dashboard-stat-link">View roster <span aria-hidden="true">→</span></span>
@@ -50,13 +50,13 @@
       {% if dashboard_stats.unlinked_players %}
       <li class="flex items-start justify-between gap-4">
         <span>{{ dashboard_stats.unlinked_players }} player{{ dashboard_stats.unlinked_players|pluralize }} without a linked guardian</span>
-        <a href="{% url 'portal:guardians' %}" class="font-bold underline underline-offset-4">Review</a>
+        <a href="{% url 'portal:guardians' %}" aria-label="Review guardian links" class="review-link font-bold underline underline-offset-4">Review</a>
       </li>
       {% endif %}
       {% if dashboard_stats.missing_photos %}
       <li class="flex items-start justify-between gap-4">
         <span>{{ dashboard_stats.missing_photos }} player{{ dashboard_stats.missing_photos|pluralize }} without a profile photo</span>
-        <a href="{% url 'portal:players' %}" class="font-bold underline underline-offset-4">Review</a>
+        <a href="{% url 'portal:players' %}" aria-label="Review player photos" class="review-link font-bold underline underline-offset-4">Review</a>
       </li>
       {% endif %}
     </ul>
@@ -65,25 +65,25 @@
 
   <section class="mt-8" aria-labelledby="quick-actions-heading">
     <h2 id="quick-actions-heading" class="mb-4 text-lg font-bold text-gray-900">Quick actions</h2>
-    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+    <div class="dashboard-actions">
       <a href="{% url 'portal:create-account' %}#player" class="dashboard-action-card">
-        <span class="dashboard-action-icon" aria-hidden="true">＋</span>
+        <span class="dashboard-action-icon" aria-hidden="true">{% include 'portal/_icon.html' with name='players' %}</span>
         <span><strong>Create player</strong><small>Add a new roster profile</small></span>
       </a>
       <a href="{% url 'portal:create-account' %}#guardian" class="dashboard-action-card">
-        <span class="dashboard-action-icon" aria-hidden="true">＋</span>
+        <span class="dashboard-action-icon" aria-hidden="true">{% include 'portal/_icon.html' with name='guardians' %}</span>
         <span><strong>Create guardian</strong><small>Add household access</small></span>
       </a>
       <a href="{% url 'portal:create-account' %}#coach" class="dashboard-action-card">
-        <span class="dashboard-action-icon" aria-hidden="true">＋</span>
+        <span class="dashboard-action-icon" aria-hidden="true">{% include 'portal/_icon.html' with name='coaches' %}</span>
         <span><strong>Create coach</strong><small>Add coaching access</small></span>
       </a>
       <a href="{% url 'portal:guardians' %}" class="dashboard-action-card">
-        <span class="dashboard-action-icon" aria-hidden="true">↔</span>
+        <span class="dashboard-action-icon" aria-hidden="true">{% include 'portal/_icon.html' with name='link' %}</span>
         <span><strong>Link guardian</strong><small>Connect household profiles</small></span>
       </a>
       <a href="{% url 'portal:tournaments' %}" class="dashboard-action-card">
-        <span class="dashboard-action-icon" aria-hidden="true">▦</span>
+        <span class="dashboard-action-icon" aria-hidden="true">{% include 'portal/_icon.html' with name='tournaments' %}</span>
         <span><strong>Publish schedule</strong><small>Add tournament fixtures</small></span>
       </a>
     </div>

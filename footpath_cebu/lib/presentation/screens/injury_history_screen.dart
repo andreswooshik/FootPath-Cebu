@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:footpath_cebu/presentation/widgets/responsive_content.dart';
 import 'package:footpath_cebu/core/theme/app_motion.dart';
 import 'package:footpath_cebu/core/utils/date_format.dart';
 import 'package:footpath_cebu/domain/entities/injury_record.dart';
+import 'package:footpath_cebu/domain/entities/upload_limits.dart';
 import 'package:footpath_cebu/presentation/providers/error_text.dart';
 import 'package:footpath_cebu/presentation/providers/injury_providers.dart';
 import 'package:footpath_cebu/presentation/widgets/dashboard_states.dart';
+import 'package:footpath_cebu/presentation/widgets/injury_attachment.dart';
 import 'package:footpath_cebu/presentation/widgets/injury_status_chip.dart';
 
 class InjuryHistoryScreen extends ConsumerWidget {
@@ -109,65 +112,83 @@ class InjuryHistoryScreen extends ConsumerWidget {
     final injuries = ref.watch(injuriesProvider(playerId));
     return Scaffold(
       appBar: AppBar(title: Text('Injuries - $playerName')),
-      body: injuries.when(
-        loading: () => const DashboardLoadingState(),
-        error: (error, _) => DashboardErrorState(
-          message: friendlyErrorMessage(
-            error,
-            'Something went wrong loading injuries.',
-          ),
-          onRetry: () => ref.invalidate(injuriesProvider(playerId)),
-        ),
-        data: (records) => RefreshIndicator(
-          onRefresh: () => ref.refresh(injuriesProvider(playerId).future),
-          child: records.isEmpty
-              ? ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.all(32),
-                  children: [
-                    const SizedBox(height: 72),
-                    Text(
-                      readOnly
-                          ? 'No injuries on record.'
-                          : 'No injury reports. Tap "Report Injury" to submit one.',
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                )
-              : ListView.separated(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-                  itemCount: records.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 8),
-                  itemBuilder: (context, index) {
-                    final record = records[index];
-                    return Card(
-                      child: ListTile(
-                        title: Text(record.description),
-                        subtitle: Text(_subtitle(record)),
-                        trailing: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            InjuryStatusChip(status: record.status),
-                            Text(
-                              record.reviewStatus.label,
-                              style: Theme.of(context).textTheme.labelSmall,
-                            ),
-                          ],
+      body: injuries
+          .when(
+            loading: () => const DashboardLoadingState(),
+            error: (error, _) => DashboardErrorState(
+              message: friendlyErrorMessage(
+                error,
+                'Something went wrong loading injuries.',
+              ),
+              onRetry: () => ref.invalidate(injuriesProvider(playerId)),
+            ),
+            data: (records) => RefreshIndicator(
+              onRefresh: () => ref.refresh(injuriesProvider(playerId).future),
+              child: records.isEmpty
+                  ? ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.all(32),
+                      children: [
+                        const SizedBox(height: 72),
+                        Text(
+                          readOnly
+                              ? 'No injuries on record.'
+                              : 'No injury reports. Tap "Report Injury" to submit one.',
+                          textAlign: TextAlign.center,
                         ),
-                        onTap: readOnly
-                            ? null
-                            : () => _openRecord(context, record),
-                      ),
-                    ).animateListItem(
-                      key: ValueKey(record.id ?? '${record.occurredOn}-$index'),
-                      index: index,
-                    );
-                  },
-                ),
-        ),
-      ),
+                      ],
+                    )
+                  : ListView.separated(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+                      itemCount: records.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 8),
+                      itemBuilder: (context, index) {
+                        final record = records[index];
+                        return Card(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              ListTile(
+                                title: Text(record.description),
+                                subtitle: Text(_subtitle(record)),
+                                trailing: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    InjuryStatusChip(status: record.status),
+                                    Text(
+                                      record.reviewStatus.label,
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.labelSmall,
+                                    ),
+                                  ],
+                                ),
+                                onTap: readOnly
+                                    ? null
+                                    : () => _openRecord(context, record),
+                              ),
+                              if (record.attachmentType != null)
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                  ),
+                                  child: InjuryAttachmentAction(record: record),
+                                ),
+                            ],
+                          ),
+                        ).animateListItem(
+                          key: ValueKey(
+                            record.id ?? '${record.occurredOn}-$index',
+                          ),
+                          index: index,
+                        );
+                      },
+                    ),
+            ),
+          )
+          .inReadingColumn(),
       floatingActionButton: readOnly
           ? null
           : FloatingActionButton.extended(
@@ -221,6 +242,40 @@ class _InjuryReportFormSheetState extends ConsumerState<InjuryReportFormSheet> {
   int _step = 0;
   String? _stepError;
   String? _submitError;
+  InjuryUpload? _attachment;
+  bool _removeAttachment = false;
+  bool _picking = false;
+  String? _fileError;
+
+  bool get _canAttach => widget.existing?.canManageAttachment ?? true;
+  bool get _hasSavedFile => widget.existing?.attachmentType != null;
+
+  Future<void> _pickAttachment({required bool gallery}) async {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _picking = true;
+      _fileError = null;
+    });
+    try {
+      final upload = await ref.read(pickInjuryFileProvider)(gallery: gallery);
+      if (mounted && upload != null) {
+        setState(() {
+          _attachment = upload;
+          _removeAttachment = false;
+        });
+      }
+    } on FormatException catch (error) {
+      if (mounted) setState(() => _fileError = error.message);
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _fileError = 'Could not read this file. Try another one.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _picking = false);
+    }
+  }
 
   bool get _coordinatorConfirmed =>
       widget.existing?.reviewStatus == InjuryReportStatus.confirmed &&
@@ -355,7 +410,11 @@ class _InjuryReportFormSheetState extends ConsumerState<InjuryReportFormSheet> {
           );
     final saved = await ref
         .read(injuryFormControllerProvider.notifier)
-        .submit(record);
+        .submit(
+          record,
+          attachment: _attachment,
+          removeAttachment: _removeAttachment,
+        );
     if (!mounted) return;
     if (saved == null) {
       setState(
@@ -422,7 +481,8 @@ class _InjuryReportFormSheetState extends ConsumerState<InjuryReportFormSheet> {
   /// Builds the injury report form sheet view.
   @override
   Widget build(BuildContext context) {
-    final saving = ref.watch(injuryFormControllerProvider).isLoading;
+    final saving =
+        ref.watch(injuryFormControllerProvider).isLoading || _picking;
     final editing = widget.existing != null;
     final height = MediaQuery.sizeOf(context).height * 0.84;
     return SizedBox(
@@ -666,6 +726,10 @@ class _InjuryReportFormSheetState extends ConsumerState<InjuryReportFormSheet> {
           alignLabelWithHint: true,
         ),
       ),
+      if (_canAttach || _hasSavedFile) ...[
+        const SizedBox(height: 16),
+        _attachmentField(saving),
+      ],
       if (_coordinatorConfirmed) ...[
         const SizedBox(height: 12),
         DropdownButtonFormField<InjuryStatus>(
@@ -702,6 +766,89 @@ class _InjuryReportFormSheetState extends ConsumerState<InjuryReportFormSheet> {
     ],
   );
 
+  Widget _attachmentField(bool disabled) {
+    final theme = Theme.of(context);
+    final selected = _attachment;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Attachment (optional)', style: theme.textTheme.titleMedium),
+        const SizedBox(height: 4),
+        if (_canAttach) ...[
+          const Text('Add a medical certificate or a photo of the injury.'),
+          Text(UploadLimits.documentHint, style: theme.textTheme.labelLarge),
+        ],
+        if (selected != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            '${selected.name} · ${selected.sizeLabel}',
+            style: theme.textTheme.bodyMedium,
+          ),
+        ] else if (_removeAttachment)
+          const Text('The attachment will be removed when you save.')
+        else if (_hasSavedFile)
+          InjuryAttachmentAction(record: widget.existing!),
+        if (_canAttach) ...[
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              OutlinedButton.icon(
+                onPressed: disabled
+                    ? null
+                    : () => _pickAttachment(gallery: false),
+                icon: const Icon(Icons.attach_file),
+                label: Text(
+                  selected != null || (_hasSavedFile && !_removeAttachment)
+                      ? 'Replace file'
+                      : 'Attach file',
+                ),
+              ),
+              OutlinedButton.icon(
+                onPressed: disabled
+                    ? null
+                    : () => _pickAttachment(gallery: true),
+                icon: const Icon(Icons.photo_outlined),
+                label: const Text('Photo library'),
+              ),
+              if (selected != null || _hasSavedFile)
+                TextButton(
+                  onPressed: disabled
+                      ? null
+                      : () => setState(() {
+                          _fileError = null;
+                          if (_attachment != null) {
+                            _attachment = null;
+                          } else {
+                            _removeAttachment = !_removeAttachment;
+                          }
+                        }),
+                  child: Text(
+                    _removeAttachment
+                        ? 'Undo removal'
+                        : selected != null && _hasSavedFile
+                        ? 'Keep original'
+                        : 'Remove file',
+                  ),
+                ),
+            ],
+          ),
+          if (_picking)
+            const LinearProgressIndicator(semanticsLabel: 'Reading attachment'),
+          if (_fileError case final error?)
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                error,
+                style: TextStyle(color: theme.colorScheme.error),
+              ),
+            ),
+        ],
+      ],
+    );
+  }
+
   /// Builds the review step section for this view.
   Widget _reviewStep() => Column(
     children: [
@@ -715,6 +862,20 @@ class _InjuryReportFormSheetState extends ConsumerState<InjuryReportFormSheet> {
       _ReviewRow(label: 'Details', value: _description.text.trim()),
       if (_blankAsNull(_notes.text) case final notes?)
         _ReviewRow(label: 'Private notes', value: notes),
+      if (_attachment case final file?)
+        _ReviewRow(
+          label: 'Attachment',
+          value: '${file.name} · ${file.sizeLabel}',
+        )
+      else if (_hasSavedFile)
+        _ReviewRow(
+          label: 'Attachment',
+          value: _removeAttachment
+              ? 'Remove on save'
+              : widget.existing?.attachmentType == 'application/pdf'
+              ? 'PDF attached'
+              : 'Photo attached',
+        ),
       const SizedBox(height: 14),
       const _InjuryInlineMessage(
         message:
@@ -728,7 +889,7 @@ const _stepTitles = ['Injury type', 'Severity', 'Notes', 'Review and submit'];
 const _stepDescriptions = [
   'Choose the closest category and tell us where it happened.',
   'Select the current impact on the player.',
-  'Add the details the care team needs to review.',
+  'Describe the injury and add an optional certificate or photo.',
   'Confirm the information before sending the report.',
 ];
 
